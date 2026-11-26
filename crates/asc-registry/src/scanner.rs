@@ -1061,7 +1061,7 @@ impl RegistryScanner {
                     ValueFilter::InvalidPath => self.invalid_target_path(ctx, &target),
                 };
                 if matched {
-                    self.push_pack_finding(ctx, category, rule, key, None, target, out);
+                    out.push(self.build_pack_finding(ctx, category, rule, key, None, target));
                 }
             }
             Some(name) if name == "*" => {
@@ -1113,15 +1113,14 @@ impl RegistryScanner {
                     .map(|value| value.trim().is_empty())
                     .unwrap_or(true);
             if empty {
-                self.push_pack_finding(
+                out.push(self.build_pack_finding(
                     ctx,
                     category,
                     rule,
                     key,
                     Some(value_name.to_string()),
                     source.unwrap_or_default(),
-                    out,
-                );
+                ));
             }
             return;
         }
@@ -1155,15 +1154,14 @@ impl RegistryScanner {
             ValueFilter::Empty => false,
         };
         if matched {
-            self.push_pack_finding(
+            out.push(self.build_pack_finding(
                 ctx,
                 category,
                 rule,
                 key,
                 Some(value_name.to_string()),
                 extracted,
-                out,
-            );
+            ));
         }
     }
 
@@ -1246,7 +1244,7 @@ impl RegistryScanner {
         }
     }
 
-    fn push_pack_finding(
+    fn build_pack_finding(
         &self,
         ctx: &ScanContext,
         category: &RegistryRuleCategory,
@@ -1254,8 +1252,7 @@ impl RegistryScanner {
         key: &RegistryKey,
         value: Option<String>,
         target: String,
-        out: &mut Vec<Finding>,
-    ) {
+    ) -> Finding {
         let description = rule
             .description
             .clone()
@@ -1266,7 +1263,7 @@ impl RegistryScanner {
             Some(name) if !name.is_empty() => name.clone(),
             _ => key.name().to_string(),
         };
-        let finding = Finding::new(
+        Finding::new(
             category.category,
             key.clone(),
             value,
@@ -1282,8 +1279,7 @@ impl RegistryScanner {
                 .iter()
                 .map(|requirement| requirement.as_str().to_string())
                 .collect(),
-        );
-        out.push(finding);
+        )
     }
 
     fn pack_action(&self, ctx: &ScanContext, rule: &RegistryRule) -> FixAction {
@@ -1808,7 +1804,7 @@ pub fn expand_registry_path(paths: &AppPaths, input: &str) -> String {
         ("%TMP%", paths.temp_dir.to_string_lossy().into_owned()),
         ("%DATAPATH%", paths.data_dir.to_string_lossy().into_owned()),
     ];
-    replacements.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    replacements.sort_by_key(|a| std::cmp::Reverse(a.0.len()));
     let mut output = input.to_string();
     for (needle, value) in replacements {
         output = replace_ascii_case_insensitive(&output, needle, &value);
@@ -1822,10 +1818,7 @@ fn replace_ascii_case_insensitive(haystack: &str, needle: &str, value: &str) -> 
     }
     let mut output = haystack.to_string();
     let mut search_from = 0usize;
-    loop {
-        let Some(relative) = find_ascii_case_insensitive(&output[search_from..], needle) else {
-            break;
-        };
+    while let Some(relative) = find_ascii_case_insensitive(&output[search_from..], needle) {
         let start = search_from + relative;
         let end = start + needle.len();
         output.replace_range(start..end, value);

@@ -605,7 +605,7 @@ fn parse_csv_text(text: &str, source: &str, stats: &mut PhishStats) -> Vec<Phish
         {
             continue;
         }
-        let split = line.rsplit_once(|c| c == ',' || c == '\t');
+        let split = line.rsplit_once([',', '\t']);
         let (listed, flag) = match split {
             Some((listed, flag)) if parse_flag(flag).is_some() => (listed, Some(flag)),
             _ => (line, None),
@@ -643,9 +643,7 @@ fn parse_listed_entry(
     if let Some(pos) = text.find('#') {
         text.truncate(pos);
     }
-    let authority_end = text
-        .find(|c| c == '/' || c == '?' || c == '\\')
-        .unwrap_or(text.len());
+    let authority_end = text.find(['/', '?', '\\']).unwrap_or(text.len());
     let authority = &text[..authority_end];
     let host_part = authority.rsplit('@').next().unwrap_or(authority);
     let mut host = host_part.trim_start_matches("*.").trim_start_matches('.');
@@ -714,7 +712,7 @@ fn path_and_query(url: &str) -> String {
     while let Some(rest) = text.strip_prefix("//") {
         text = rest;
     }
-    let authority_end = text.find(|c| c == '/' || c == '?' || c == '#');
+    let authority_end = text.find(['/', '?', '#']);
     let mut tail = match authority_end {
         Some(pos) => &text[pos..],
         None => "",

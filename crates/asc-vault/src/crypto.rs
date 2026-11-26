@@ -445,12 +445,12 @@ pub fn hex_decode(text: &str) -> Result<Vec<u8>> {
         .chars()
         .filter(|c| !c.is_ascii_whitespace() && *c != '-')
         .collect();
-    if !cleaned.len().is_multiple_of(2) {
+    if cleaned.len() % 2 != 0 {
         return Err(AscError::InvalidData("odd-length hex string".into()));
     }
     let mut out = Vec::with_capacity(cleaned.len() / 2);
     let bytes = cleaned.as_bytes();
-    for pair in bytes.as_chunks::<2>().0 {
+    for pair in bytes.chunks_exact(2) {
         let hi = from_hex_digit(pair[0])?;
         let lo = from_hex_digit(pair[1])?;
         out.push((hi << 4) | lo);

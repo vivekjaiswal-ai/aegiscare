@@ -280,7 +280,7 @@ fn export_key(
     let mut count = 1usize;
 
     let mut values = backend.enum_values(key)?;
-    values.sort_by(|a, b| a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase()));
+    values.sort_by_key(|a| a.to_ascii_lowercase());
     for name in values {
         if let Some(value) = backend.read_value(key, &name)? {
             text.push_str(&format_value_line(&name, &value)?);
@@ -289,7 +289,7 @@ fn export_key(
     }
 
     let mut children = backend.enum_keys(key)?;
-    children.sort_by(|a, b| a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase()));
+    children.sort_by_key(|a| a.to_ascii_lowercase());
     if !children.is_empty() {
         text.push_str("\r\n");
     }

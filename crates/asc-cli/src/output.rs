@@ -325,8 +325,8 @@ pub fn render_scan(payload: &ScanPayload, _edition: &str, language: &str) -> Str
         let _ = writeln!(out);
         let _ = writeln!(
             out,
-            "{:<22} {:<24} {:>9} {:>10} {:>7}  {:<11} {}",
-            "module", "name", "problems", "bytes", "time", "status", "provider"
+            "{:<22} {:<24} {:>9} {:>10} {:>7}  {:<11} provider",
+            "module", "name", "problems", "bytes", "time", "status"
         );
         for module in &payload.modules {
             let _ = writeln!(

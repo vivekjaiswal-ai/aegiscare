@@ -1018,7 +1018,7 @@ fn backup_file_uses_private_name_and_unique_ids() {
     sim.write_value(&key, "Value", &string("x")).unwrap();
     let backup = asc_registry::RegistryBackup::new(Arc::new(sim));
     let first = backup
-        .export_keys(&[key.clone()], dir.path(), "RegistryFix")
+        .export_keys(std::slice::from_ref(&key), dir.path(), "RegistryFix")
         .unwrap();
     let second = backup
         .export_keys(&[key], dir.path(), "RegistryFix")
@@ -1190,7 +1190,7 @@ fn custom_registry_pack_filters_apply_to_the_simulator() {
     assert!(result
         .items
         .iter()
-        .filter(|item| item.metadata.get("rule").is_some())
+        .filter(|item| item.metadata.contains_key("rule"))
         .all(|item| item.action == FixAction::DeleteRegistryValue));
 }
 

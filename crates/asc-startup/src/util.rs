@@ -51,12 +51,12 @@ fn looks_like_utf16le(bytes: &[u8]) -> bool {
 
 fn decode_utf16(bytes: &[u8], little_endian: bool) -> String {
     let mut units = Vec::with_capacity(bytes.len() / 2);
-    let (chunks, _) = bytes.as_chunks::<2>();
-    for &pair in chunks {
+    for pair in bytes.chunks_exact(2) {
+        let arr = [pair[0], pair[1]];
         units.push(if little_endian {
-            u16::from_le_bytes(pair)
+            u16::from_le_bytes(arr)
         } else {
-            u16::from_be_bytes(pair)
+            u16::from_be_bytes(arr)
         });
     }
     String::from_utf16_lossy(&units)

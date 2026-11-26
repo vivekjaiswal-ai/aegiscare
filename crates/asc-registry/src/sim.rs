@@ -192,7 +192,7 @@ impl SimRegistry {
         }
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
-            .unwrap_or_else(|| std::env::temp_dir());
+            .unwrap_or_else(std::env::temp_dir);
         home.join(".asc-rs").join("registry.json")
     }
 

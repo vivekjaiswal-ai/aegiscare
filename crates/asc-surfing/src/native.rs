@@ -768,13 +768,8 @@ mod tests {
 
     fn read_responses(mut bytes: &[u8]) -> Vec<Value> {
         let mut responses = Vec::new();
-        loop {
-            match read_message(&mut bytes).unwrap() {
-                Some(payload) => {
-                    responses.push(serde_json::from_slice(&payload).unwrap());
-                }
-                None => break,
-            }
+        while let Some(payload) = read_message(&mut bytes).unwrap() {
+            responses.push(serde_json::from_slice(&payload).unwrap());
         }
         responses
     }

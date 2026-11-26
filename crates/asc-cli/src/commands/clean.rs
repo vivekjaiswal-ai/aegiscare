@@ -62,8 +62,10 @@ fn run_custom(app: &AppContext, args: &CleanArgs) -> anyhow::Result<CommandResul
         anyhow::bail!("no existing --root to scan");
     }
     let roots_for_json = roots.clone();
-    let mut options = CustomCleanOptions::default();
-    options.roots = roots;
+    let mut options = CustomCleanOptions {
+        roots,
+        ..Default::default()
+    };
     if let Some(size) = &args.min_large {
         options.min_large_bytes = parse_size(size)?;
     }

@@ -177,9 +177,7 @@ impl ParsedUrl {
         }
         scheme.make_ascii_lowercase();
 
-        let authority_end = rest
-            .find(|ch| ch == '/' || ch == '?' || ch == '#')
-            .unwrap_or(rest.len());
+        let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
         let authority = &rest[..authority_end];
         let tail = &rest[authority_end..];
         let authority = authority.rsplit('@').next().unwrap_or(authority);
@@ -193,7 +191,7 @@ impl ParsedUrl {
             parse_authority(authority)?
         };
 
-        let path_end = tail.find(|ch| ch == '?' || ch == '#').unwrap_or(tail.len());
+        let path_end = tail.find(['?', '#']).unwrap_or(tail.len());
         let path = if path_end == 0 {
             "/".to_string()
         } else {
@@ -586,9 +584,7 @@ pub fn normalize_host(input: &str) -> String {
     while let Some(rest) = text.strip_prefix("//") {
         text = rest.to_string();
     }
-    let end = text
-        .find(|ch| ch == '/' || ch == '?' || ch == '#' || ch == '\\')
-        .unwrap_or(text.len());
+    let end = text.find(['/', '?', '#', '\\']).unwrap_or(text.len());
     text.truncate(end);
     if let Some(pos) = text.rfind('@') {
         text = text[pos + 1..].to_string();

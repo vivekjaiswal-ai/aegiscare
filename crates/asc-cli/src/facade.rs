@@ -617,7 +617,7 @@ fn module_from_token(token: &str) -> Option<ModuleId> {
             return Some(*id);
         }
     }
-    let normalized = lower.replace('_', "-").replace(' ', "-");
+    let normalized = lower.replace(['_', ' '], "-");
     let id = match normalized.as_str() {
         "junk" | "junk-file" | "junk-files" | "junkfiles" | "junk-file-clean" => {
             ModuleId::JunkFilesClean

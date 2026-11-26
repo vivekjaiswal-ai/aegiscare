@@ -252,12 +252,15 @@ impl ScanModule for Remapped {
     }
 }
 
+type ScanFn = Box<dyn Fn(&ScanContext) -> Result<ScanResult> + Send + Sync>;
+type FixFn = Box<dyn Fn(&[ProblemItem], &FixContext) -> Result<FixResult> + Send + Sync>;
+
 /// Trait object helper for crates that cannot depend on `asc-scan` (avoids a
 /// dependency cycle): they implement the same shape and are adapted here.
 pub struct FnModule {
     id: ModuleId,
-    scan: Box<dyn Fn(&ScanContext) -> Result<ScanResult> + Send + Sync>,
-    fix: Option<Box<dyn Fn(&[ProblemItem], &FixContext) -> Result<FixResult> + Send + Sync>>,
+    scan: ScanFn,
+    fix: Option<FixFn>,
 }
 
 impl FnModule {

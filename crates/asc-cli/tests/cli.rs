@@ -286,7 +286,7 @@ fn report_reflects_recorded_scan_history() {
     );
     let payload = value(&report);
     assert_eq!(payload["summary"]["command"], "report");
-    assert!(payload["history"].as_array().unwrap().len() >= 1);
+    assert!(!payload["history"].as_array().unwrap().is_empty());
     assert_eq!(payload["history"][0]["kind"], "scan");
     assert_eq!(payload["summary"]["available_modules"], 22);
     assert_eq!(payload["database"]["exists"], true);

@@ -420,9 +420,7 @@ impl AdblockEngine {
         };
 
         let built = if explicit_regex {
-            let Some(regex) = self.compile_regex(pattern_text, rule.match_case, false) else {
-                return None;
-            };
+            let regex = self.compile_regex(pattern_text, rule.match_case, false)?;
             Some((RuleKind::Regex, Matcher::Regex(regex), None))
         } else if let Some(rest) = pattern_text.strip_prefix("||") {
             self.build_domain_rule(rest, &rule)
@@ -738,7 +736,7 @@ impl AdblockEngine {
         // Find the end of the authority part. `*` is kept inside the host
         // portion so wildcard hosts can be compiled as full-URL regexes.
         let host_end = body
-            .find(|c| matches!(c, '/' | '^' | '?' | '#' | '|' | ':'))
+            .find(['/', '^', '?', '#', '|', ':'])
             .unwrap_or(body.len());
         let host_part = &body[..host_end];
         let tail = &body[host_end..];
@@ -1082,9 +1080,7 @@ fn url_after_host<'a>(url: &'a str, host: &str) -> Option<&'a str> {
     let lower = url.to_ascii_lowercase();
     let authority_start = lower.find("://").map(|i| i + 3).unwrap_or(0);
     let rest = &url[authority_start..];
-    let authority_end = rest
-        .find(|c| matches!(c, '/' | '?' | '#'))
-        .unwrap_or(rest.len());
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority = &rest[..authority_end];
     let userinfo = authority.rfind('@').map(|i| i + 1).unwrap_or(0);
     let host_part = &authority[userinfo..];
@@ -1105,7 +1101,7 @@ fn url_after_host<'a>(url: &'a str, host: &str) -> Option<&'a str> {
 
 fn strip_trailing_anchor(pattern: &str) -> (&str, bool) {
     // A trailing unescaped `|` anchors the filter at the end of the URL.
-    if pattern.ends_with('|') {
+    if let Some(stripped) = pattern.strip_suffix('|') {
         let bytes = pattern.as_bytes();
         let mut backslashes = 0usize;
         let mut i = bytes.len().saturating_sub(1);
@@ -1114,7 +1110,7 @@ fn strip_trailing_anchor(pattern: &str) -> (&str, bool) {
             i -= 1;
         }
         if backslashes % 2 == 0 {
-            return (&pattern[..pattern.len() - 1], true);
+            return (stripped, true);
         }
     }
     (pattern, false)

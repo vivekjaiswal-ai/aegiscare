@@ -185,8 +185,8 @@ fn render_list(rows: &[serde_json::Value]) -> String {
     let _ = writeln!(out);
     let _ = writeln!(
         out,
-        "{:<32} {:<8} {:<20} {:<12} {}",
-        "name", "enabled", "location", "impact", "publisher"
+        "{:<32} {:<8} {:<20} {:<12} publisher",
+        "name", "enabled", "location", "impact"
     );
     for row in rows {
         let name = row["name"].as_str().unwrap_or("-");

@@ -285,15 +285,12 @@ impl RegistryRules {
             return None;
         }
         let resources = paths.resources_dir();
-        for candidate in [
+        [
             resources.join("rules").join(REGISTRY_PACK_FILE),
             resources.join(REGISTRY_PACK_FILE),
-        ] {
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-        None
+        ]
+        .into_iter()
+        .find(|candidate| candidate.is_file())
     }
 
     /// Directory searched for the pack. This is `ASC_RULES_DIR` when set,
@@ -410,7 +407,7 @@ fn parse_pack_document(
             .map_err(|message| invalid(format!("category {:?}: {message}", category.key)))?;
         let mut rules = Vec::with_capacity(category.rules.len());
         for rule in category.rules {
-            let parsed = parse_rule(rule, mapped).map_err(|message| invalid(message))?;
+            let parsed = parse_rule(rule, mapped).map_err(invalid)?;
             if !seen_rules.insert(parsed.id.clone()) {
                 return Err(invalid(format!("duplicate rule id {:?}", parsed.id)));
             }

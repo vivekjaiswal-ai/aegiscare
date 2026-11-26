@@ -94,11 +94,11 @@ Traditional PC cleaners and system utilities are often closed-source, bloated wi
 
 Grab installers and portable archives from [**GitHub Releases**](https://github.com/vivekjaiswal-ai/aegiscare/releases):
 
-| Platform | Available Packages |
-|---|---|
-| **Windows 10/11 (x64)** | `aegis-care-<ver>-win64-setup.exe`, `win64.msi`, portable `win64.zip` |
-| **Linux (x86_64)** | `aegis-care-<ver>-linux-x86_64.AppImage`, `linux-x86_64.tar.gz` |
-| **macOS (Universal)** | `aegis-care-<ver>-macos-universal.zip` (`AegisCare.app`) |
+| Platform | Native Installer / Bundle | Portable Archive / Executable |
+|---|---|---|
+| **Windows 10/11 (x64)** | `aegis-care-<ver>-win64-setup.exe` | `aegis-care-<ver>-win64.zip` |
+| **Linux (x86_64)** | `aegis-care-<ver>-linux-x86_64.tar.gz` | `aegis-care-<ver>-linux-x86_64.AppImage` |
+| **macOS (Universal)** | `aegis-care-<ver>-macos-universal.dmg` | `aegis-care-<ver>-macos-universal.zip` |
 
 Verify downloads anytime with `sha256sum -c SHA256SUMS`.
 

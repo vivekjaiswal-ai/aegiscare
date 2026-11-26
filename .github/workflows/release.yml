@@ -4,6 +4,17 @@ on:
   push:
     tags:
       - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+      draft:
+        description: 'Create as draft release instead of publishing immediately'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -52,25 +63,29 @@ jobs:
         if: runner.os == 'macOS'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
-      - name: Linux GUI build dependencies
+      - name: Linux GUI build dependencies & AppImageTool
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libx11-dev libxcb1-dev libxkbcommon-dev libwayland-dev \
-            libxrandr-dev libxi-dev libxcursor-dev
+            libxrandr-dev libxi-dev libxcursor-dev curl file
+          curl -fsSL -o /tmp/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          sudo mv /tmp/appimagetool /usr/local/bin/appimagetool
 
       - name: Test and package (Linux)
         if: runner.os == 'Linux'
         run: |
           cargo test --workspace --locked
-          scripts/build-linux.sh --skip-tests --no-appimage
+          APPIMAGE_EXTRACT_AND_RUN=1 scripts/build-linux.sh --skip-tests
 
       - name: Test and package (macOS)
         if: runner.os == 'macOS'
         run: |
           cargo test --workspace --locked
-          scripts/build-macos.sh --skip-tests
+          scripts/build-macos.sh --skip-tests --dmg
 
       - name: Test (Windows)
         if: runner.os == 'Windows'
@@ -108,7 +123,7 @@ jobs:
           retention-days: 14
 
   release:
-    name: Draft GitHub release
+    name: Publish GitHub release
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -125,7 +140,10 @@ jobs:
       - name: Resolve version
         id: version
         shell: bash
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       - name: Verify tag matches Cargo.toml
         shell: bash
@@ -184,14 +202,14 @@ jobs:
           There is no licence key, activation, trial, account or bundled advertising.
           Every feature is available offline.
 
-          ## Artifacts
+          ## Artifacts (Native Installers & Portable Binaries)
 
-          - \`aegis-care-${version}-win64-setup.exe\` - Windows 10/11 x64 installer
-          - \`aegis-care-${version}-win64.zip\` - Windows portable payload
-          - \`aegis-care-${version}-win64.msi\` - optional WiX MSI
-          - \`aegis-care-${version}-macos-universal.zip\` - macOS 11+ universal app
-          - \`aegis-care-${version}-linux-x86_64.tar.gz\` - Linux install tree
-          - \`aegis-care-${version}-linux-x86_64.AppImage\` - optional AppImage
+          - \`aegis-care-${version}-win64-setup.exe\` — Windows 10/11 x64 native installer
+          - \`aegis-care-${version}-win64.zip\` — Windows x64 portable binaries (\`aegis-gui.exe\`, \`aegis.exe\`, \`AegisService.exe\`, \`AegisTray.exe\`)
+          - \`aegis-care-${version}-macos-universal.dmg\` — macOS 11+ universal disk image (Apple Silicon + Intel)
+          - \`aegis-care-${version}-macos-universal.zip\` — macOS portable \`AegisCare.app\` + native binaries
+          - \`aegis-care-${version}-linux-x86_64.AppImage\` — Linux x86_64 single-file portable executable
+          - \`aegis-care-${version}-linux-x86_64.tar.gz\` — Linux x86_64 native binaries + install script
           - \`SHA256SUMS\`, \`BUILD-INFO-*.json\`, \`BUILD.md\`, \`WINDOWS.md\`, \`RELEASE.md\`
 
           ## Install
@@ -233,15 +251,23 @@ jobs:
           are original to this project. No third-party product files are bundled.
           EOF
 
-      - name: Create draft release
+      - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" \
-            --draft \
-            --verify-tag \
-            --title "AegisCare ${{ steps.version.outputs.version }}" \
-            --notes-file release-notes.md
-          gh release upload "$GITHUB_REF_NAME" release/* --clobber
+          TAG="${{ steps.version.outputs.tag }}"
+          DRAFT_FLAG=""
+          if [ "${{ inputs.draft || false }}" = "true" ]; then
+            DRAFT_FLAG="--draft"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "AegisCare ${{ steps.version.outputs.version }}" --notes-file release-notes.md
+          else
+            gh release create "$TAG" \
+              $DRAFT_FLAG \
+              --title "AegisCare ${{ steps.version.outputs.version }}" \
+              --notes-file release-notes.md
+          fi
+          gh release upload "$TAG" release/* --clobber

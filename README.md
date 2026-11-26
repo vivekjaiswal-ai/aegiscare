@@ -18,7 +18,7 @@
 
 **No license keys · No telemetry · No ads · No scareware · Dry-run by default · Instant Rescue Center undo**
 
-[Download Releases](https://github.com/vivekjaiswal-ai/aegiscare/releases) · [Quick Start](#quick-start) · [Comparison](#comparison-with-existing-system-utilities) · [Contributing](CONTRIBUTING.md)
+[Download Releases](https://github.com/vivekjaiswal-ai/aegiscare/releases) · [Wiki](https://github.com/vivekjaiswal-ai/aegiscare/wiki) · [Quick Start](#quick-start) · [Comparison](#comparison-with-existing-system-utilities) · [Contributing](CONTRIBUTING.md)
 
 </div>
 

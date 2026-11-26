@@ -798,6 +798,39 @@ pub struct AscApp {
     next_toast_id: u64,
     dry_run: bool,
     start_minimized_applied: bool,
+    screenshot_capture: Option<ScreenshotCaptureState>,
+}
+
+struct ScreenshotCaptureState {
+    dir: PathBuf,
+    targets: Vec<(&'static str, Page, ThemeMode)>,
+    index: usize,
+    settle_frames: u8,
+    requested: bool,
+}
+
+impl ScreenshotCaptureState {
+    fn from_env() -> Option<Self> {
+        let dir = std::env::var_os("ASC_SCREENSHOT_DIR")?;
+        if dir.is_empty() {
+            return None;
+        }
+        Some(Self {
+            dir: PathBuf::from(dir),
+            targets: vec![
+                ("dashboard-dark.png", Page::Dashboard, ThemeMode::Dark),
+                ("dashboard-light.png", Page::Dashboard, ThemeMode::Light),
+                ("process-manager.png", Page::Process, ThemeMode::Dark),
+                ("system-monitor.png", Page::Monitor, ThemeMode::Dark),
+                ("clean.png", Page::Clean, ThemeMode::Dark),
+                ("protect.png", Page::Protect, ThemeMode::Dark),
+                ("rescue-center.png", Page::Rescue, ThemeMode::Dark),
+            ],
+            index: 0,
+            settle_frames: 0,
+            requested: false,
+        })
+    }
 }
 
 impl AscApp {
@@ -922,6 +955,7 @@ impl AscApp {
             next_toast_id: 1,
             dry_run: false,
             start_minimized_applied: false,
+            screenshot_capture: ScreenshotCaptureState::from_env(),
         };
         app.sync_backend_exclusions();
         app.refresh_stats();
@@ -3927,6 +3961,66 @@ impl eframe::App for AscApp {
             }
         }
         self.draw(ctx);
+        self.step_screenshot_capture(ctx);
+    }
+}
+
+impl AscApp {
+    fn step_screenshot_capture(&mut self, ctx: &egui::Context) {
+        let Some(mut state) = self.screenshot_capture.take() else {
+            return;
+        };
+
+        let captured = ctx.input(|input| {
+            input.events.iter().find_map(|event| match event {
+                egui::Event::Screenshot { image, .. } => Some(Arc::clone(image)),
+                _ => None,
+            })
+        });
+
+        if state.requested {
+            if let Some(image) = captured {
+                if let Some((filename, _, _)) = state.targets.get(state.index) {
+                    let _ = std::fs::create_dir_all(&state.dir);
+                    let out_path = state.dir.join(filename);
+                    let _ = image::save_buffer(
+                        &out_path,
+                        image.as_raw(),
+                        image.width() as u32,
+                        image.height() as u32,
+                        image::ColorType::Rgba8,
+                    );
+                }
+                state.index += 1;
+                state.settle_frames = 0;
+                state.requested = false;
+            }
+        }
+
+        if let Some((_, page, theme_mode)) = state.targets.get(state.index).copied() {
+            if state.settle_frames == 0 {
+                self.snap_theme(theme_mode, false);
+                self.navigate(page);
+            }
+            if state.settle_frames < 5 {
+                if page == Page::Dashboard {
+                    self.refresh_stats();
+                } else if page == Page::Monitor {
+                    self.refresh_monitor_snapshot();
+                }
+                state.settle_frames += 1;
+                ctx.request_repaint();
+            } else if !state.requested {
+                state.requested = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot);
+                ctx.request_repaint();
+            } else {
+                ctx.request_repaint();
+            }
+            self.screenshot_capture = Some(state);
+        } else {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
     }
 }
 

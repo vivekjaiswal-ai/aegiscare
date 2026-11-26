@@ -24,6 +24,53 @@
 
 ---
 
+## GUI Screenshots & Visual Features
+
+Built with pure-Rust `eframe` / `egui` — no Electron, no webview memory overhead, zero external icon font failures (custom vector `Painter` icons), `Ctrl+K` Command Palette, GPU backdrop that pauses when unfocused, and smooth `~220ms` Dark / Light theme crossfades.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dashboard-dark.png" alt="AegisCare Dashboard Dark Mode" /><br/>
+      <sub><b>Dashboard (Dark Looking-Glass)</b> — Health ring, live CPU/RAM/Disk/Network KPIs & 16 diagnostic modules</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dashboard-light.png" alt="AegisCare Dashboard Light Mode" /><br/>
+      <sub><b>Dashboard (Light Alabaster)</b> — Crisp Dark / Light / System Auto dual-theme engine</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/process-manager.png" alt="AegisCare Process Smart Manager" /><br/>
+      <sub><b>Process Smart Manager</b> — 7-class smart classification, protected OS PID lockouts & safe actions</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/system-monitor.png" alt="AegisCare Live System Monitor" /><br/>
+      <sub><b>System Monitor</b> — Real-time spline telemetry charts, swap/load sensors & per-core CPU bars</sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><b>All 12 Built-In GUI Pages</b> (click to expand)</summary>
+
+1. **Dashboard** — Health ring, Clean / Optimize / Security filter, 4 live KPI cards, 16-module Bento grid & table toggle
+2. **Scan** — Concurrent & cancellable 16-module scanner with live findings counters
+3. **Results** — Clean / Optimize / Security tabs, ignore rules, confirmation diff modal & batch fix
+4. **Clean** — 21 junk/dev/server categories + Custom Clean (large files & two-stage SHA-256 duplicate finder)
+5. **Process Manager** — 7-class tree & flat table, socket port / binary path inspection & critical OS denylists
+6. **System Monitor** — Live splines, per-core CPU grid, thermals, SMART disk health, per-NIC stats & Top-N
+7. **Speed Up** — RAM working-set trim, Startup Manager, SSD TRIM / HDD defrag, `sysctl` BBR & reversible Turbo profiles
+8. **Protect** — Spyware heuristics, Quarantine Vault, Encrypted Safe Folder (`ChaCha20-Poly1305`), Surfing Protection & OS posture
+9. **Updates** — OS/Apps, Libraries/Toolchains & Drivers/Firmware audit with dry-run plan
+10. **Rescue Center** — Unified restore for file backups, quarantine, `.reg` exports, startup `.json` & `hosts.bak`
+11. **Settings** — Dark / Light / System mode, path exclusions, AutoClean intervals & backup policy
+12. **About** — Adaptive vector logo, MIT license & 20-crate workspace inventory
+
+</details>
+
+---
+
 ## Why AegisCare?
 
 Traditional PC cleaners and system utilities are often closed-source, bloated with ads/upsells, Windows-only, and push aggressive "critical registry error" warnings without safe undo. **AegisCare** is an original, MIT-licensed, pure-Rust system care suite built around **safety, transparency, and native speed**.

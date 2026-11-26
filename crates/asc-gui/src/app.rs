@@ -803,20 +803,53 @@ pub struct AscApp {
 
 struct ScreenshotCaptureState {
     dir: PathBuf,
+    demo_mode: bool,
     targets: Vec<(&'static str, Page, ThemeMode)>,
     index: usize,
     settle_frames: u8,
     requested: bool,
+    step_started: Option<Instant>,
 }
 
 impl ScreenshotCaptureState {
     fn from_env() -> Option<Self> {
+        if let Some(dir) = std::env::var_os("ASC_DEMO_DIR") {
+            if !dir.is_empty() {
+                return Some(Self {
+                    dir: PathBuf::from(dir),
+                    demo_mode: true,
+                    targets: vec![
+                        ("demo_00.png", Page::Dashboard, ThemeMode::Dark),
+                        ("demo_01.png", Page::Dashboard, ThemeMode::Dark),
+                        ("demo_02.png", Page::Dashboard, ThemeMode::Dark),
+                        ("demo_03.png", Page::Dashboard, ThemeMode::Dark),
+                        ("demo_04.png", Page::Dashboard, ThemeMode::Dark),
+                        ("demo_05.png", Page::Scan, ThemeMode::Dark),
+                        ("demo_06.png", Page::Scan, ThemeMode::Dark),
+                        ("demo_07.png", Page::Results, ThemeMode::Dark),
+                        ("demo_08.png", Page::Process, ThemeMode::Dark),
+                        ("demo_09.png", Page::Process, ThemeMode::Dark),
+                        ("demo_10.png", Page::Monitor, ThemeMode::Dark),
+                        ("demo_11.png", Page::Monitor, ThemeMode::Dark),
+                        ("demo_12.png", Page::SpeedUp, ThemeMode::Dark),
+                        ("demo_13.png", Page::Protect, ThemeMode::Dark),
+                        ("demo_14.png", Page::Dashboard, ThemeMode::Light),
+                        ("demo_15.png", Page::Dashboard, ThemeMode::Light),
+                    ],
+                    index: 0,
+                    settle_frames: 0,
+                    requested: false,
+                    step_started: None,
+                });
+            }
+        }
         let dir = std::env::var_os("ASC_SCREENSHOT_DIR")?;
         if dir.is_empty() {
             return None;
         }
         Some(Self {
             dir: PathBuf::from(dir),
+            demo_mode: false,
             targets: vec![
                 ("dashboard-dark.png", Page::Dashboard, ThemeMode::Dark),
                 ("dashboard-light.png", Page::Dashboard, ThemeMode::Light),
@@ -829,6 +862,7 @@ impl ScreenshotCaptureState {
             index: 0,
             settle_frames: 0,
             requested: false,
+            step_started: None,
         })
     }
 }
@@ -3994,32 +4028,123 @@ impl AscApp {
                 state.index += 1;
                 state.settle_frames = 0;
                 state.requested = false;
+                state.step_started = None;
             }
         }
 
         if let Some((_, page, theme_mode)) = state.targets.get(state.index).copied() {
-            if state.settle_frames == 0 {
-                self.snap_theme(theme_mode, false);
-                self.navigate(page);
-            }
-            if state.settle_frames < 5 {
-                if page == Page::Dashboard {
-                    self.refresh_stats();
-                } else if page == Page::Monitor {
-                    self.refresh_monitor_snapshot();
+            if state.demo_mode {
+                let ready = self.prepare_demo_step(&mut state, page);
+                if !state.requested && ready {
+                    state.requested = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot);
                 }
-                state.settle_frames += 1;
-                ctx.request_repaint();
-            } else if !state.requested {
-                state.requested = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot);
                 ctx.request_repaint();
             } else {
-                ctx.request_repaint();
+                if state.settle_frames == 0 {
+                    self.snap_theme(theme_mode, false);
+                    self.navigate(page);
+                }
+                if state.settle_frames < 5 {
+                    if page == Page::Dashboard {
+                        self.refresh_stats();
+                    } else if page == Page::Monitor {
+                        self.refresh_monitor_snapshot();
+                    }
+                    state.settle_frames += 1;
+                    ctx.request_repaint();
+                } else if !state.requested {
+                    state.requested = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot);
+                    ctx.request_repaint();
+                } else {
+                    ctx.request_repaint();
+                }
             }
             self.screenshot_capture = Some(state);
         } else {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
+    fn prepare_demo_step(&mut self, state: &mut ScreenshotCaptureState, page: Page) -> bool {
+        if state.settle_frames == 0 {
+            state.step_started = Some(Instant::now());
+            match state.index {
+                0 => {
+                    self.snap_theme(ThemeMode::Dark, false);
+                    self.navigate(Page::Dashboard);
+                }
+                1 => {
+                    self.open_command_palette();
+                }
+                2 => {
+                    self.palette_query = "pr".to_string();
+                }
+                3 => {
+                    self.palette_query = "proc".to_string();
+                }
+                4 => {
+                    self.palette_query = "process".to_string();
+                }
+                5 => {
+                    self.close_command_palette();
+                    self.navigate(Page::Scan);
+                    self.start_scan();
+                }
+                7 => {
+                    self.navigate(Page::Results);
+                }
+                8 => {
+                    self.navigate(page);
+                    self.process_tree_view = false;
+                }
+                9 => {
+                    self.process_tree_view = true;
+                }
+                10 => {
+                    self.navigate(Page::Monitor);
+                    self.refresh_monitor_snapshot();
+                }
+                11 => {
+                    self.refresh_monitor_snapshot();
+                }
+                12 => {
+                    self.navigate(Page::SpeedUp);
+                }
+                13 => {
+                    self.navigate(Page::Protect);
+                }
+                14 => {
+                    self.snap_theme(ThemeMode::Dark, false);
+                    self.navigate(Page::Dashboard);
+                    self.set_theme_mode(ThemeMode::Light, false);
+                }
+                _ => {}
+            }
+        }
+
+        state.settle_frames = state.settle_frames.saturating_add(1);
+        let elapsed = state
+            .step_started
+            .map(|t| t.elapsed())
+            .unwrap_or(Duration::ZERO);
+        match state.index {
+            0 => {
+                self.refresh_stats();
+                state.settle_frames >= 5
+            }
+            5 => elapsed >= Duration::from_millis(220) || self.scan_state == ScanState::Done,
+            6 => self.scan_state == ScanState::Done || elapsed >= Duration::from_secs(6),
+            10..=11 => {
+                if state.settle_frames <= 3 {
+                    self.refresh_monitor_snapshot();
+                }
+                elapsed >= Duration::from_millis(280) && state.settle_frames >= 4
+            }
+            14 => elapsed >= Duration::from_millis(100),
+            15 => elapsed >= Duration::from_millis(280),
+            _ => state.settle_frames >= 3,
         }
     }
 }

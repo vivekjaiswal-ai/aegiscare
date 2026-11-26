@@ -28,6 +28,13 @@
 
 Built with pure-Rust `eframe` / `egui` — no Electron, no webview memory overhead, zero external icon font failures (custom vector `Painter` icons), `Ctrl+K` Command Palette, GPU backdrop that pauses when unfocused, and smooth `~220ms` Dark / Light theme crossfades.
 
+<div align="center">
+  <img src="docs/screenshots/aegiscare-demo.gif" width="900" alt="AegisCare 16-Second Interactive Tour" /><br/>
+  <sub><b>Interactive Walkthrough (15.7s)</b> — <code>Ctrl+K</code> Command Palette, Live 16-Module Smart Scan, Results, Process Smart Manager, System Monitor, Speed Up, Protect &amp; Dark ↔ Light Crossfade</sub>
+</div>
+
+<br/>
+
 <table>
   <tr>
     <td align="center" width="50%">

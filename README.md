@@ -94,11 +94,11 @@ Traditional PC cleaners and system utilities are often closed-source, bloated wi
 
 Grab installers and portable archives from [**GitHub Releases**](https://github.com/vivekjaiswal-ai/aegiscare/releases):
 
-| Platform | Native Installer / Bundle | Portable Archive / Executable |
-|---|---|---|
-| **Windows 10/11 (x64)** | `aegis-care-<ver>-win64-setup.exe` | `aegis-care-<ver>-win64.zip` |
-| **Linux (x86_64)** | `aegis-care-<ver>-linux-x86_64.tar.gz` | `aegis-care-<ver>-linux-x86_64.AppImage` |
-| **macOS (Universal)** | `aegis-care-<ver>-macos-universal.dmg` | `aegis-care-<ver>-macos-universal.zip` |
+| Platform | Standalone Native Binaries | Portable Package | Native Installer / Bundle |
+|---|---|---|---|
+| **Windows 10/11 (x64)** | `aegis-gui-win64.exe`, `aegis-cli-win64.exe` | `aegis-care-<ver>-win64.zip` | `aegis-care-<ver>-win64-setup.exe` |
+| **Linux (x86_64)** | `aegis-gui-linux-x86_64`, `aegis-cli-linux-x86_64` | `aegis-care-<ver>-linux-x86_64.AppImage` | `aegis-care-<ver>-linux-x86_64.tar.gz` |
+| **macOS (Universal)** | `aegis-gui-macos-universal`, `aegis-cli-macos-universal` | `aegis-care-<ver>-macos-universal.zip` | `aegis-care-<ver>-macos-universal.dmg` |
 
 Verify downloads anytime with `sha256sum -c SHA256SUMS`.
 

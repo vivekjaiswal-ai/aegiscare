@@ -80,12 +80,20 @@ jobs:
         run: |
           cargo test --workspace --locked
           APPIMAGE_EXTRACT_AND_RUN=1 scripts/build-linux.sh --skip-tests
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+          mkdir -p dist/bin
+          cp "dist/aegis-care-${VERSION}-linux-x86_64/aegis-gui" "dist/bin/aegis-gui-linux-x86_64"
+          cp "dist/aegis-care-${VERSION}-linux-x86_64/aegis" "dist/bin/aegis-cli-linux-x86_64"
 
       - name: Test and package (macOS)
         if: runner.os == 'macOS'
         run: |
           cargo test --workspace --locked
           scripts/build-macos.sh --skip-tests --dmg
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+          mkdir -p dist/bin
+          cp "dist/aegis-care-${VERSION}-macos-universal/AegisCare.app/Contents/MacOS/aegis-gui" "dist/bin/aegis-gui-macos-universal"
+          cp "dist/aegis-care-${VERSION}-macos-universal/AegisCare.app/Contents/MacOS/aegis" "dist/bin/aegis-cli-macos-universal"
 
       - name: Test (Windows)
         if: runner.os == 'Windows'
@@ -104,6 +112,9 @@ jobs:
             choco install innosetup --no-progress -y
           }
           ./packaging/windows/build.ps1 -Configuration Release -SkipTests
+          New-Item -ItemType Directory -Force -Path dist/bin | Out-Null
+          Copy-Item -LiteralPath "dist/payload/aegis-gui.exe" -Destination "dist/bin/aegis-gui-win64.exe" -Force
+          Copy-Item -LiteralPath "dist/payload/aegis.exe" -Destination "dist/bin/aegis-cli-win64.exe" -Force
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -116,6 +127,7 @@ jobs:
             dist/*.dmg
             dist/*.exe
             dist/*.msi
+            dist/bin/*
             dist/BUILD-INFO.json
             dist/SHA256SUMS
             dist/sbom/**
@@ -164,7 +176,8 @@ jobs:
           mkdir -p release
           find artifacts -type f \( \
             -name '*.zip' -o -name '*.tar.gz' -o -name '*.AppImage' -o -name '*.dmg' \
-            -o -name '*.exe' -o -name '*.msi' \) -exec cp -v {} release/ \;
+            -o -name '*.exe' -o -name '*.msi' \
+            -o -name 'aegis-gui-*' -o -name 'aegis-cli-*' \) -exec cp -v {} release/ \;
           for dir in artifacts/*; do
             [ -d "$dir" ] || continue
             platform="$(basename "$dir")"
@@ -202,14 +215,11 @@ jobs:
           There is no licence key, activation, trial, account or bundled advertising.
           Every feature is available offline.
 
-          ## Artifacts (Native Installers & Portable Binaries)
+          ## Artifacts (Native Binaries, Installers & Portable Packages)
 
-          - \`aegis-care-${version}-win64-setup.exe\` — Windows 10/11 x64 native installer
-          - \`aegis-care-${version}-win64.zip\` — Windows x64 portable binaries (\`aegis-gui.exe\`, \`aegis.exe\`, \`AegisService.exe\`, \`AegisTray.exe\`)
-          - \`aegis-care-${version}-macos-universal.dmg\` — macOS 11+ universal disk image (Apple Silicon + Intel)
-          - \`aegis-care-${version}-macos-universal.zip\` — macOS portable \`AegisCare.app\` + native binaries
-          - \`aegis-care-${version}-linux-x86_64.AppImage\` — Linux x86_64 single-file portable executable
-          - \`aegis-care-${version}-linux-x86_64.tar.gz\` — Linux x86_64 native binaries + install script
+          - **Windows 10/11 (x64)**: \`aegis-gui-win64.exe\`, \`aegis-cli-win64.exe\` (standalone native binaries) · \`aegis-care-${version}-win64.zip\` (portable) · \`aegis-care-${version}-win64-setup.exe\` (installer)
+          - **macOS (Universal)**: \`aegis-gui-macos-universal\`, \`aegis-cli-macos-universal\` (standalone binaries) · \`aegis-care-${version}-macos-universal.zip\` (portable \`.app\`) · \`aegis-care-${version}-macos-universal.dmg\` (disk image)
+          - **Linux (x86_64)**: \`aegis-gui-linux-x86_64\`, \`aegis-cli-linux-x86_64\` (standalone binaries) · \`aegis-care-${version}-linux-x86_64.AppImage\` (portable AppImage) · \`aegis-care-${version}-linux-x86_64.tar.gz\` (archive + \`install.sh\`)
           - \`SHA256SUMS\`, \`BUILD-INFO-*.json\`, \`BUILD.md\`, \`WINDOWS.md\`, \`RELEASE.md\`
 
           ## Install

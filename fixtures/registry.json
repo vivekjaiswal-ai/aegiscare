@@ -1,0 +1,3099 @@
+{
+  "version": 1,
+  "keys": [
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\widgetstudio.exe",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe"
+          }
+        },
+        {
+          "name": "Path",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "UseUrl",
+          "value": {
+            "type": "dword",
+            "data": 0
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\contososync.exe",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/contososync.exe"
+          }
+        },
+        {
+          "name": "Path",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\ghostapp.exe",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/ghostapp.exe"
+          }
+        },
+        {
+          "name": "Path",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\SharedDLLs",
+      "values": [
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/shared/widget.dll",
+          "value": {
+            "type": "dword",
+            "data": 3
+          }
+        },
+        {
+          "name": "%ProgramFiles%/GoneApp/missing.dll",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        },
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/shared/helper.dll",
+          "value": {
+            "type": "dword",
+            "data": 2
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "values": [
+        {
+          "name": "SecurityHealth",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/System32/SecurityHealthSystray.exe"
+          }
+        },
+        {
+          "name": "ContosoSync",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/contososync.exe\" --tray"
+          }
+        },
+        {
+          "name": "GoneUpdater",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/GoneApp/updater.exe\" /silent"
+          }
+        },
+        {
+          "name": "LegacyRun",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/legacy.exe"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
+      "values": [
+        {
+          "name": "FinishSetup",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/Temp/installer-leftover.exe /finish"
+          }
+        },
+        {
+          "name": "ValidSetupCleanup",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%SystemRoot%/System32/cmd.exe\" /c del \"%TEMP%/fixture.tmp\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunServices",
+      "values": [
+        {
+          "name": "ContosoSyncService",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/contososync.exe\" --service"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SYSTEM\\CurrentControlSet\\Services\\ContosoSync",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Contoso Sync Service"
+          }
+        },
+        {
+          "name": "ImagePath",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/contososync.exe\" --service"
+          }
+        },
+        {
+          "name": "Start",
+          "value": {
+            "type": "dword",
+            "data": 2
+          }
+        },
+        {
+          "name": "Type",
+          "value": {
+            "type": "dword",
+            "data": 16
+          }
+        },
+        {
+          "name": "ObjectName",
+          "value": {
+            "type": "string",
+            "data": "LocalSystem"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SYSTEM\\CurrentControlSet\\Services\\GoneService",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Gone Fixture Service"
+          }
+        },
+        {
+          "name": "ImagePath",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/gonesvc.exe"
+          }
+        },
+        {
+          "name": "Start",
+          "value": {
+            "type": "dword",
+            "data": 2
+          }
+        },
+        {
+          "name": "Type",
+          "value": {
+            "type": "dword",
+            "data": 16
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SYSTEM\\CurrentControlSet\\Services\\AdvancedSystemCareService20",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Advanced SystemCare Service 20"
+          }
+        },
+        {
+          "name": "ImagePath",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/IObit/Advanced SystemCare/ASCService.exe\" /service"
+          }
+        },
+        {
+          "name": "Start",
+          "value": {
+            "type": "dword",
+            "data": 2
+          }
+        },
+        {
+          "name": "Type",
+          "value": {
+            "type": "dword",
+            "data": 16
+          }
+        },
+        {
+          "name": "ObjectName",
+          "value": {
+            "type": "string",
+            "data": "LocalSystem"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Contoso Widget Studio",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "4.8.2.117"
+          }
+        },
+        {
+          "name": "Publisher",
+          "value": {
+            "type": "string",
+            "data": "Contoso Ltd."
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "DisplayIcon",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe,0"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/uninstall.exe\""
+          }
+        },
+        {
+          "name": "QuietUninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/uninstall.exe\" /S"
+          }
+        },
+        {
+          "name": "URLInfoAbout",
+          "value": {
+            "type": "string",
+            "data": "https://contoso.example.invalid/widget-studio"
+          }
+        },
+        {
+          "name": "InstallDate",
+          "value": {
+            "type": "string",
+            "data": "20260112"
+          }
+        },
+        {
+          "name": "EstimatedSize",
+          "value": {
+            "type": "dword",
+            "data": 358400
+          }
+        },
+        {
+          "name": "NoModify",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        },
+        {
+          "name": "NoRepair",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Advanced SystemCare 20",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Advanced SystemCare 20"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "20.0.1.256"
+          }
+        },
+        {
+          "name": "Publisher",
+          "value": {
+            "type": "string",
+            "data": "IObit"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/IObit/Advanced SystemCare"
+          }
+        },
+        {
+          "name": "DisplayIcon",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/IObit/Advanced SystemCare/ASC.exe,0"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/IObit/Advanced SystemCare/unins000.exe\""
+          }
+        },
+        {
+          "name": "InstallDate",
+          "value": {
+            "type": "string",
+            "data": "20261124"
+          }
+        },
+        {
+          "name": "EstimatedSize",
+          "value": {
+            "type": "dword",
+            "data": 279552
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{9F1C2D3E-4A5B-6C7D-8E9F-0A1B2C3D4E5F}",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Obsolete Gadget"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "2.1.0.44"
+          }
+        },
+        {
+          "name": "Publisher",
+          "value": {
+            "type": "string",
+            "data": "Example Software"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Obsolete Gadget"
+          }
+        },
+        {
+          "name": "DisplayIcon",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Obsolete Gadget/gadget.exe,0"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "string",
+            "data": "MsiExec.exe /X{9F1C2D3E-4A5B-6C7D-8E9F-0A1B2C3D4E5F}"
+          }
+        },
+        {
+          "name": "WindowsInstaller",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        },
+        {
+          "name": "InstallDate",
+          "value": {
+            "type": "string",
+            "data": "20190402"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LegacyTool",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Legacy Tool"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/LegacyTool"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\GoneApp",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Gone App"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "1.0.0"
+          }
+        },
+        {
+          "name": "Publisher",
+          "value": {
+            "type": "string",
+            "data": "Gone Software"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp"
+          }
+        },
+        {
+          "name": "DisplayIcon",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/gone.exe,0"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/GoneApp/uninstall.exe\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Installer\\Folders",
+      "values": [
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/",
+          "value": {
+            "type": "string",
+            "data": ""
+          }
+        },
+        {
+          "name": "%ProgramFiles%/GoneApp/",
+          "value": {
+            "type": "string",
+            "data": ""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Installer\\UserData\\S-1-5-18\\Products\\11111111111111111111111111111111\\InstallProperties",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "4.8.2.117"
+          }
+        },
+        {
+          "name": "LocalPackage",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/Installer/missing-package.msi"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Installer\\UserData\\S-1-5-18\\Products\\22222222222222222222222222222222\\InstallProperties",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Contoso Widget Studio Helper"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "1.2.0"
+          }
+        },
+        {
+          "name": "LocalPackage",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/Installer/contoso-valid.msi"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\Help",
+      "values": [
+        {
+          "name": "widgetstudio.chm",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/Help/widgetstudio.chm"
+          }
+        },
+        {
+          "name": "goneapp.hlp",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/goneapp.hlp"
+          }
+        },
+        {
+          "name": "orphan.hlp",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/Help/orphan.hlp"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+      "values": [
+        {
+          "name": "EnableLUA",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        },
+        {
+          "name": "ConsentPromptBehaviorAdmin",
+          "value": {
+            "type": "dword",
+            "data": 5
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\Contoso\\Widget Studio",
+      "values": [
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "4.8.2.117"
+          }
+        },
+        {
+          "name": "InstallPath",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\GoneVendor\\GoneTool",
+      "values": [
+        {
+          "name": "InstallPath",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "1.0"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "values": [
+        {
+          "name": "OneDrive",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%USERPROFILE%/AppData/Local/Microsoft/OneDrive/OneDrive.exe\" /background"
+          }
+        },
+        {
+          "name": "DisplayOptimizer",
+          "value": {
+            "type": "expand_string",
+            "data": "rundll32.exe \"%USERPROFILE%/AppData/Local/DisplayOpt/opt.dll\",Start"
+          }
+        },
+        {
+          "name": "QMLauncher",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%USERPROFILE%/AppData/Local/QMLauncher/qmlauncher.exe\" --startup"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
+      "values": [
+        {
+          "name": "RemoveTempFile",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%TEMP%/remove-me.tmp\" /delete"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache",
+      "values": [
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe.FriendlyAppName",
+          "value": {
+            "type": "string",
+            "data": "Widget Studio"
+          }
+        },
+        {
+          "name": "%ProgramFiles%/GoneApp/gone.exe.FriendlyAppName",
+          "value": {
+            "type": "string",
+            "data": "Gone App"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Microsoft\\Windows\\ShellNoRoam\\MUICache",
+      "values": [
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe",
+          "value": {
+            "type": "string",
+            "data": "Widget Studio"
+          }
+        },
+        {
+          "name": "%USERPROFILE%/AppData/Local/QMLauncher/qmlauncher.exe",
+          "value": {
+            "type": "string",
+            "data": "Quick Media Launcher"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.ascdemo\\UserChoice",
+      "values": [
+        {
+          "name": "ProgId",
+          "value": {
+            "type": "string",
+            "data": "AscDemo.Document"
+          }
+        },
+        {
+          "name": "Hash",
+          "value": {
+            "type": "string",
+            "data": "synthetic-userchoice-hash"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.ascbroken\\UserChoice",
+      "values": [
+        {
+          "name": "ProgId",
+          "value": {
+            "type": "string",
+            "data": "AscBroken.Document"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.ascnoapp\\UserChoice",
+      "values": [
+        {
+          "name": "ProgId",
+          "value": {
+            "type": "string",
+            "data": "AscMissing.ProgID"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Classes\\CLSID\\{4D5E6F70-8192-4A3B-C4D5-667788990011}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/shared/widget.dll"
+          }
+        },
+        {
+          "name": "ThreadingModel",
+          "value": {
+            "type": "string",
+            "data": "Both"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Classes\\CLSID\\{5E6F7081-92A3-4B4C-D5E6-778899001122}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%USERPROFILE%/AppData/Local/QMLauncher/qmcom.dll"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\TypedPaths",
+      "values": [
+        {
+          "name": "url1",
+          "value": {
+            "type": "string",
+            "data": "https://www.example.invalid/search?q=fixture"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Contoso\\Widget Studio",
+      "values": [
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "LastRun",
+          "value": {
+            "type": "string",
+            "data": "2026-11-24T01:30:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\PersonalTool\\Tool",
+      "values": [
+        {
+          "name": "ExePath",
+          "value": {
+            "type": "expand_string",
+            "data": "%USERPROFILE%/AppData/Local/PersonalTool/tool.exe"
+          }
+        },
+        {
+          "name": "Version",
+          "value": {
+            "type": "string",
+            "data": "2.0"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "default",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\TypedPathsExtra",
+      "values": [
+        {
+          "name": "fixture",
+          "value": {
+            "type": "string",
+            "data": "synthetic"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": ".ascdemo",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "AscDemo.Document"
+          }
+        },
+        {
+          "name": "Content Type",
+          "value": {
+            "type": "string",
+            "data": "application/x-asc-demo"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": ".ascbroken",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "AscBroken.Document"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": ".ascnoapp",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "AscMissing.ProgID"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "AscDemo.Document",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "ASC Demo Document"
+          }
+        },
+        {
+          "name": "FriendlyTypeName",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe,-100"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "AscDemo.Document\\DefaultIcon",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe,0"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "AscDemo.Document\\shell\\open\\command",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe\" \"%1\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "AscBroken.Document",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "Broken Demo Document"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "AscBroken.Document\\shell\\open\\command",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/GoneApp/gone.exe\" \"%1\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "CLSID\\{2F1E4A10-6B3C-4D8E-9A01-112233445566}",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "Contoso Widget Document"
+          }
+        },
+        {
+          "name": "AppID",
+          "value": {
+            "type": "string",
+            "data": "{2F1E4A10-6B3C-4D8E-9A01-112233445566}"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "CLSID\\{2F1E4A10-6B3C-4D8E-9A01-112233445566}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/shared/widget.dll"
+          }
+        },
+        {
+          "name": "ThreadingModel",
+          "value": {
+            "type": "string",
+            "data": "Both"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "CLSID\\{7C9D2B44-8E5F-4A6B-BC7D-223344556677}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/gone.dll"
+          }
+        },
+        {
+          "name": "ThreadingModel",
+          "value": {
+            "type": "string",
+            "data": "Apartment"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "CLSID\\{9A8B7C6D-5E4F-3A2B-1C0D-334455667788}\\LocalServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/gone.exe /automation"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "CLSID\\{BADC0FFE-0000-4000-8000-556677889900}",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "Orphaned fixture COM class"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "CLSID\\{BADC0FFE-0000-4000-8000-556677889900}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": ""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "TypeLib\\{AABBCCDD-1122-3344-5566-77889900AABB}\\1.0\\0\\win64",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/shared/widget.dll"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "TypeLib\\{AABBCCDD-1122-3344-5566-77889900AABB}\\1.0\\0",
+      "values": []
+    },
+    {
+      "hive": "HKCR",
+      "view": "default",
+      "path": "TypeLib\\{CCDDEEFF-2233-4455-6677-889900AABBCC}\\1.0\\0\\win32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/missing.dll"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\widgetstudio.exe",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe"
+          }
+        },
+        {
+          "name": "Path",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "UseUrl",
+          "value": {
+            "type": "dword",
+            "data": 0
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\contososync.exe",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/contososync.exe"
+          }
+        },
+        {
+          "name": "Path",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\ghostapp.exe",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/ghostapp.exe"
+          }
+        },
+        {
+          "name": "Path",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\SharedDLLs",
+      "values": [
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/shared/widget.dll",
+          "value": {
+            "type": "dword",
+            "data": 3
+          }
+        },
+        {
+          "name": "%ProgramFiles%/GoneApp/missing.dll",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        },
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/shared/helper.dll",
+          "value": {
+            "type": "dword",
+            "data": 2
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "values": [
+        {
+          "name": "SecurityHealth",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/System32/SecurityHealthSystray.exe"
+          }
+        },
+        {
+          "name": "ContosoSync",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/contososync.exe\" --tray"
+          }
+        },
+        {
+          "name": "GoneUpdater",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/GoneApp/updater.exe\" /silent"
+          }
+        },
+        {
+          "name": "LegacyRun",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/legacy.exe"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
+      "values": [
+        {
+          "name": "FinishSetup",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/Temp/installer-leftover.exe /finish"
+          }
+        },
+        {
+          "name": "ValidSetupCleanup",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%SystemRoot%/System32/cmd.exe\" /c del \"%TEMP%/fixture.tmp\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunServices",
+      "values": [
+        {
+          "name": "ContosoSyncService",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/contososync.exe\" --service"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SYSTEM\\CurrentControlSet\\Services\\ContosoSync",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Contoso Sync Service"
+          }
+        },
+        {
+          "name": "ImagePath",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/contososync.exe\" --service"
+          }
+        },
+        {
+          "name": "Start",
+          "value": {
+            "type": "dword",
+            "data": 2
+          }
+        },
+        {
+          "name": "Type",
+          "value": {
+            "type": "dword",
+            "data": 16
+          }
+        },
+        {
+          "name": "ObjectName",
+          "value": {
+            "type": "string",
+            "data": "LocalSystem"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SYSTEM\\CurrentControlSet\\Services\\GoneService",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Gone Fixture Service"
+          }
+        },
+        {
+          "name": "ImagePath",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/gonesvc.exe"
+          }
+        },
+        {
+          "name": "Start",
+          "value": {
+            "type": "dword",
+            "data": 2
+          }
+        },
+        {
+          "name": "Type",
+          "value": {
+            "type": "dword",
+            "data": 16
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SYSTEM\\CurrentControlSet\\Services\\AdvancedSystemCareService20",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Advanced SystemCare Service 20"
+          }
+        },
+        {
+          "name": "ImagePath",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/IObit/Advanced SystemCare/ASCService.exe\" /service"
+          }
+        },
+        {
+          "name": "Start",
+          "value": {
+            "type": "dword",
+            "data": 2
+          }
+        },
+        {
+          "name": "Type",
+          "value": {
+            "type": "dword",
+            "data": 16
+          }
+        },
+        {
+          "name": "ObjectName",
+          "value": {
+            "type": "string",
+            "data": "LocalSystem"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Contoso Widget Studio",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "4.8.2.117"
+          }
+        },
+        {
+          "name": "Publisher",
+          "value": {
+            "type": "string",
+            "data": "Contoso Ltd."
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "DisplayIcon",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe,0"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/uninstall.exe\""
+          }
+        },
+        {
+          "name": "QuietUninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/uninstall.exe\" /S"
+          }
+        },
+        {
+          "name": "URLInfoAbout",
+          "value": {
+            "type": "string",
+            "data": "https://contoso.example.invalid/widget-studio"
+          }
+        },
+        {
+          "name": "InstallDate",
+          "value": {
+            "type": "string",
+            "data": "20260112"
+          }
+        },
+        {
+          "name": "EstimatedSize",
+          "value": {
+            "type": "dword",
+            "data": 358400
+          }
+        },
+        {
+          "name": "NoModify",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        },
+        {
+          "name": "NoRepair",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Advanced SystemCare 20",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Advanced SystemCare 20"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "20.0.1.256"
+          }
+        },
+        {
+          "name": "Publisher",
+          "value": {
+            "type": "string",
+            "data": "IObit"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/IObit/Advanced SystemCare"
+          }
+        },
+        {
+          "name": "DisplayIcon",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/IObit/Advanced SystemCare/ASC.exe,0"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/IObit/Advanced SystemCare/unins000.exe\""
+          }
+        },
+        {
+          "name": "InstallDate",
+          "value": {
+            "type": "string",
+            "data": "20261124"
+          }
+        },
+        {
+          "name": "EstimatedSize",
+          "value": {
+            "type": "dword",
+            "data": 279552
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{9F1C2D3E-4A5B-6C7D-8E9F-0A1B2C3D4E5F}",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Obsolete Gadget"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "2.1.0.44"
+          }
+        },
+        {
+          "name": "Publisher",
+          "value": {
+            "type": "string",
+            "data": "Example Software"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Obsolete Gadget"
+          }
+        },
+        {
+          "name": "DisplayIcon",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Obsolete Gadget/gadget.exe,0"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "string",
+            "data": "MsiExec.exe /X{9F1C2D3E-4A5B-6C7D-8E9F-0A1B2C3D4E5F}"
+          }
+        },
+        {
+          "name": "WindowsInstaller",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        },
+        {
+          "name": "InstallDate",
+          "value": {
+            "type": "string",
+            "data": "20190402"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LegacyTool",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Legacy Tool"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/LegacyTool"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\GoneApp",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Gone App"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "1.0.0"
+          }
+        },
+        {
+          "name": "Publisher",
+          "value": {
+            "type": "string",
+            "data": "Gone Software"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp"
+          }
+        },
+        {
+          "name": "DisplayIcon",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/gone.exe,0"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/GoneApp/uninstall.exe\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Installer\\Folders",
+      "values": [
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/",
+          "value": {
+            "type": "string",
+            "data": ""
+          }
+        },
+        {
+          "name": "%ProgramFiles%/GoneApp/",
+          "value": {
+            "type": "string",
+            "data": ""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Installer\\UserData\\S-1-5-18\\Products\\11111111111111111111111111111111\\InstallProperties",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "4.8.2.117"
+          }
+        },
+        {
+          "name": "LocalPackage",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/Installer/missing-package.msi"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Installer\\UserData\\S-1-5-18\\Products\\22222222222222222222222222222222\\InstallProperties",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Contoso Widget Studio Helper"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "1.2.0"
+          }
+        },
+        {
+          "name": "LocalPackage",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/Installer/contoso-valid.msi"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\Help",
+      "values": [
+        {
+          "name": "widgetstudio.chm",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/Help/widgetstudio.chm"
+          }
+        },
+        {
+          "name": "goneapp.hlp",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/goneapp.hlp"
+          }
+        },
+        {
+          "name": "orphan.hlp",
+          "value": {
+            "type": "expand_string",
+            "data": "%SystemRoot%/Help/orphan.hlp"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+      "values": [
+        {
+          "name": "EnableLUA",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        },
+        {
+          "name": "ConsentPromptBehaviorAdmin",
+          "value": {
+            "type": "dword",
+            "data": 5
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\Contoso\\Widget Studio",
+      "values": [
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "4.8.2.117"
+          }
+        },
+        {
+          "name": "InstallPath",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\GoneVendor\\GoneTool",
+      "values": [
+        {
+          "name": "InstallPath",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "1.0"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "values": [
+        {
+          "name": "OneDrive",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%USERPROFILE%/AppData/Local/Microsoft/OneDrive/OneDrive.exe\" /background"
+          }
+        },
+        {
+          "name": "DisplayOptimizer",
+          "value": {
+            "type": "expand_string",
+            "data": "rundll32.exe \"%USERPROFILE%/AppData/Local/DisplayOpt/opt.dll\",Start"
+          }
+        },
+        {
+          "name": "QMLauncher",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%USERPROFILE%/AppData/Local/QMLauncher/qmlauncher.exe\" --startup"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
+      "values": [
+        {
+          "name": "RemoveTempFile",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%TEMP%/remove-me.tmp\" /delete"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache",
+      "values": [
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe.FriendlyAppName",
+          "value": {
+            "type": "string",
+            "data": "Widget Studio"
+          }
+        },
+        {
+          "name": "%ProgramFiles%/GoneApp/gone.exe.FriendlyAppName",
+          "value": {
+            "type": "string",
+            "data": "Gone App"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Microsoft\\Windows\\ShellNoRoam\\MUICache",
+      "values": [
+        {
+          "name": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe",
+          "value": {
+            "type": "string",
+            "data": "Widget Studio"
+          }
+        },
+        {
+          "name": "%USERPROFILE%/AppData/Local/QMLauncher/qmlauncher.exe",
+          "value": {
+            "type": "string",
+            "data": "Quick Media Launcher"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.ascdemo\\UserChoice",
+      "values": [
+        {
+          "name": "ProgId",
+          "value": {
+            "type": "string",
+            "data": "AscDemo.Document"
+          }
+        },
+        {
+          "name": "Hash",
+          "value": {
+            "type": "string",
+            "data": "synthetic-userchoice-hash"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.ascbroken\\UserChoice",
+      "values": [
+        {
+          "name": "ProgId",
+          "value": {
+            "type": "string",
+            "data": "AscBroken.Document"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.ascnoapp\\UserChoice",
+      "values": [
+        {
+          "name": "ProgId",
+          "value": {
+            "type": "string",
+            "data": "AscMissing.ProgID"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Classes\\CLSID\\{4D5E6F70-8192-4A3B-C4D5-667788990011}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/shared/widget.dll"
+          }
+        },
+        {
+          "name": "ThreadingModel",
+          "value": {
+            "type": "string",
+            "data": "Both"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Classes\\CLSID\\{5E6F7081-92A3-4B4C-D5E6-778899001122}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%USERPROFILE%/AppData/Local/QMLauncher/qmcom.dll"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\TypedPaths",
+      "values": [
+        {
+          "name": "url1",
+          "value": {
+            "type": "string",
+            "data": "https://www.example.invalid/search?q=fixture"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Contoso\\Widget Studio",
+      "values": [
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "LastRun",
+          "value": {
+            "type": "string",
+            "data": "2026-11-24T01:30:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\PersonalTool\\Tool",
+      "values": [
+        {
+          "name": "ExePath",
+          "value": {
+            "type": "expand_string",
+            "data": "%USERPROFILE%/AppData/Local/PersonalTool/tool.exe"
+          }
+        },
+        {
+          "name": "Version",
+          "value": {
+            "type": "string",
+            "data": "2.0"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "64",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\TypedPathsExtra",
+      "values": [
+        {
+          "name": "fixture",
+          "value": {
+            "type": "string",
+            "data": "synthetic"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": ".ascdemo",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "AscDemo.Document"
+          }
+        },
+        {
+          "name": "Content Type",
+          "value": {
+            "type": "string",
+            "data": "application/x-asc-demo"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": ".ascbroken",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "AscBroken.Document"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": ".ascnoapp",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "AscMissing.ProgID"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "AscDemo.Document",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "ASC Demo Document"
+          }
+        },
+        {
+          "name": "FriendlyTypeName",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe,-100"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "AscDemo.Document\\DefaultIcon",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe,0"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "AscDemo.Document\\shell\\open\\command",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/Contoso Widget Studio/widgetstudio.exe\" \"%1\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "AscBroken.Document",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "Broken Demo Document"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "AscBroken.Document\\shell\\open\\command",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles%/GoneApp/gone.exe\" \"%1\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "CLSID\\{2F1E4A10-6B3C-4D8E-9A01-112233445566}",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "Contoso Widget Document"
+          }
+        },
+        {
+          "name": "AppID",
+          "value": {
+            "type": "string",
+            "data": "{2F1E4A10-6B3C-4D8E-9A01-112233445566}"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "CLSID\\{2F1E4A10-6B3C-4D8E-9A01-112233445566}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/shared/widget.dll"
+          }
+        },
+        {
+          "name": "ThreadingModel",
+          "value": {
+            "type": "string",
+            "data": "Both"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "CLSID\\{7C9D2B44-8E5F-4A6B-BC7D-223344556677}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/gone.dll"
+          }
+        },
+        {
+          "name": "ThreadingModel",
+          "value": {
+            "type": "string",
+            "data": "Apartment"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "CLSID\\{9A8B7C6D-5E4F-3A2B-1C0D-334455667788}\\LocalServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/gone.exe /automation"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "CLSID\\{BADC0FFE-0000-4000-8000-556677889900}",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "Orphaned fixture COM class"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "CLSID\\{BADC0FFE-0000-4000-8000-556677889900}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": ""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "TypeLib\\{AABBCCDD-1122-3344-5566-77889900AABB}\\1.0\\0\\win64",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio/shared/widget.dll"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "TypeLib\\{AABBCCDD-1122-3344-5566-77889900AABB}\\1.0\\0",
+      "values": []
+    },
+    {
+      "hive": "HKCR",
+      "view": "64",
+      "path": "TypeLib\\{CCDDEEFF-2233-4455-6677-889900AABBCC}\\1.0\\0\\win32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/GoneApp/missing.dll"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\photoeditor.exe",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/Fabrikam Photo Editor/photoeditor.exe"
+          }
+        },
+        {
+          "name": "Path",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/Fabrikam Photo Editor"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\missing32.exe",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/GoneApp/missing32.exe"
+          }
+        },
+        {
+          "name": "Path",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/GoneApp"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\SharedDLLs",
+      "values": [
+        {
+          "name": "%ProgramFiles(x86)%/Fabrikam Photo Editor/shared32.dll",
+          "value": {
+            "type": "dword",
+            "data": 2
+          }
+        },
+        {
+          "name": "%ProgramFiles(x86)%/GoneApp/gone32.dll",
+          "value": {
+            "type": "dword",
+            "data": 1
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "values": [
+        {
+          "name": "FabrikamPhoto",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/Fabrikam Photo Editor/photoeditor.exe\" /tray"
+          }
+        },
+        {
+          "name": "OldToolbar",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/GoneApp/toolbar.exe\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
+      "values": [
+        {
+          "name": "CleanupGone",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/GoneApp/cleanup.exe\" /once"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Fabrikam Photo Editor",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Fabrikam Photo Editor"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "12.4.1"
+          }
+        },
+        {
+          "name": "Publisher",
+          "value": {
+            "type": "string",
+            "data": "Fabrikam, Inc."
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/Fabrikam Photo Editor"
+          }
+        },
+        {
+          "name": "DisplayIcon",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/Fabrikam Photo Editor/photoeditor.exe,0"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/Fabrikam Photo Editor/uninstall.exe\""
+          }
+        },
+        {
+          "name": "InstallDate",
+          "value": {
+            "type": "string",
+            "data": "20260304"
+          }
+        },
+        {
+          "name": "EstimatedSize",
+          "value": {
+            "type": "dword",
+            "data": 214016
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Gone App 32",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Gone App (32-bit)"
+          }
+        },
+        {
+          "name": "DisplayVersion",
+          "value": {
+            "type": "string",
+            "data": "1.0.0"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/GoneApp"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/GoneApp/uninstall.exe\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Installer\\Folders",
+      "values": [
+        {
+          "name": "%ProgramFiles(x86)%/Fabrikam Photo Editor/",
+          "value": {
+            "type": "string",
+            "data": ""
+          }
+        },
+        {
+          "name": "%ProgramFiles(x86)%/GoneApp/",
+          "value": {
+            "type": "string",
+            "data": ""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Microsoft\\Windows\\Help",
+      "values": [
+        {
+          "name": "photoeditor.chm",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/Fabrikam Photo Editor/Help/photoeditor.chm"
+          }
+        },
+        {
+          "name": "goneapp.hlp",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/GoneApp/goneapp.hlp"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\Fabrikam\\Photo Editor",
+      "values": [
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/Fabrikam Photo Editor"
+          }
+        },
+        {
+          "name": "Version",
+          "value": {
+            "type": "string",
+            "data": "12.4.1"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "32",
+      "path": "SOFTWARE\\GoneVendor32\\OldTool",
+      "values": [
+        {
+          "name": "ExePath",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/GoneApp/oldtool.exe"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "32",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "values": [
+        {
+          "name": "LegacyTray",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/GoneApp/legacytray.exe\" /32"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "32",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PersonalTool",
+      "values": [
+        {
+          "name": "DisplayName",
+          "value": {
+            "type": "string",
+            "data": "Personal Tool (32-bit)"
+          }
+        },
+        {
+          "name": "InstallLocation",
+          "value": {
+            "type": "expand_string",
+            "data": "%USERPROFILE%/AppData/Local/PersonalTool"
+          }
+        },
+        {
+          "name": "UninstallString",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%USERPROFILE%/AppData/Local/PersonalTool/uninst.exe\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "32",
+      "path": "Software\\Microsoft\\Windows\\ShellNoRoam\\MUICache",
+      "values": [
+        {
+          "name": "%ProgramFiles(x86)%/Fabrikam Photo Editor/photoeditor.exe",
+          "value": {
+            "type": "string",
+            "data": "Fabrikam Photo Editor"
+          }
+        },
+        {
+          "name": "%ProgramFiles(x86)%/GoneApp/gone.exe",
+          "value": {
+            "type": "string",
+            "data": "Gone App 32"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "32",
+      "path": "Software\\Classes\\CLSID\\{8192A3B4-C5D6-4E7F-8091-001122334455}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/Fabrikam Photo Editor/shared32.dll"
+          }
+        },
+        {
+          "name": "ThreadingMode",
+          "value": {
+            "type": "string",
+            "data": "Both"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCU",
+      "view": "32",
+      "path": "Software\\OldVendor32\\Legacy",
+      "values": [
+        {
+          "name": "InstallDir",
+          "value": {
+            "type": "expand_string",
+            "data": "%USERPROFILE%/AppData/Local/OldVendor32"
+          }
+        },
+        {
+          "name": "Version",
+          "value": {
+            "type": "string",
+            "data": "0.9"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "32",
+      "path": ".fpphoto",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "Fabrikam.Photo"
+          }
+        },
+        {
+          "name": "Content Type",
+          "value": {
+            "type": "string",
+            "data": "image/x-fabrikam-photo"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "32",
+      "path": "Fabrikam.Photo",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "string",
+            "data": "Fabrikam Photo"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "32",
+      "path": "Fabrikam.Photo\\shell\\open\\command",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "\"%ProgramFiles(x86)%/Fabrikam Photo Editor/photoeditor.exe\" \"%1\""
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "32",
+      "path": "CLSID\\{6F708192-A3B4-4C5D-E6F7-889900112233}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/Fabrikam Photo Editor/shared32.dll"
+          }
+        },
+        {
+          "name": "ThreadingModel",
+          "value": {
+            "type": "string",
+            "data": "Apartment"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "32",
+      "path": "CLSID\\{708192A3-B4C5-4D6E-F708-990011223344}\\InprocServer32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/GoneApp/gone32.dll"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKCR",
+      "view": "32",
+      "path": "TypeLib\\{DDEEFF00-3344-5566-7788-9900AABBCCDD}\\1.0\\0\\win32",
+      "values": [
+        {
+          "name": "",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles(x86)%/GoneApp/missing32.dll"
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "default",
+      "path": "SOFTWARE\\ASC-Fixture\\ValueTypes",
+      "values": [
+        {
+          "name": "String",
+          "value": {
+            "type": "string",
+            "data": "synthetic"
+          }
+        },
+        {
+          "name": "ExpandString",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "Dword",
+          "value": {
+            "type": "dword",
+            "data": 4294967295
+          }
+        },
+        {
+          "name": "Qword",
+          "value": {
+            "type": "qword",
+            "data": 1099511627776
+          }
+        },
+        {
+          "name": "Binary",
+          "value": {
+            "type": "binary",
+            "data": [
+              0,
+              1,
+              2,
+              255
+            ]
+          }
+        },
+        {
+          "name": "MultiString",
+          "value": {
+            "type": "multi_string",
+            "data": [
+              "alpha",
+              "beta"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "view": "64",
+      "path": "SOFTWARE\\ASC-Fixture\\ValueTypes",
+      "values": [
+        {
+          "name": "String",
+          "value": {
+            "type": "string",
+            "data": "synthetic"
+          }
+        },
+        {
+          "name": "ExpandString",
+          "value": {
+            "type": "expand_string",
+            "data": "%ProgramFiles%/Contoso Widget Studio"
+          }
+        },
+        {
+          "name": "Dword",
+          "value": {
+            "type": "dword",
+            "data": 4294967295
+          }
+        },
+        {
+          "name": "Qword",
+          "value": {
+            "type": "qword",
+            "data": 1099511627776
+          }
+        },
+        {
+          "name": "Binary",
+          "value": {
+            "type": "binary",
+            "data": [
+              0,
+              1,
+              2,
+              255
+            ]
+          }
+        },
+        {
+          "name": "MultiString",
+          "value": {
+            "type": "multi_string",
+            "data": [
+              "alpha",
+              "beta"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

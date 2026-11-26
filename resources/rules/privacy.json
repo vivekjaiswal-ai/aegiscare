@@ -1,0 +1,452 @@
+{
+  "schema_version": 1,
+  "pack": "privacy",
+  "title": "ASC-RS original privacy-sweep rule pack",
+  "license": "Original content created for the ASC-RS clean-room rebuild. Not derived from IObit files, databases or binaries.",
+  "description": "Browser profile discovery templates and trace definitions for the Privacy Sweep module. Passwords and bookmarks are defined but excluded by default; enabling them requires an explicit caller opt-in.",
+  "defaults": {
+    "clean_passwords": false,
+    "clean_bookmarks": false,
+    "clean_site_data": true,
+    "min_age_days": 0,
+    "secure_delete": false,
+    "close_browsers_before_clean": true
+  },
+  "profiles": [
+    {
+      "id": "chromium_profiles",
+      "family": "chromium",
+      "root_is_profile": false,
+      "browsers": ["Chrome", "Edge", "Brave", "Vivaldi", "Chromium"],
+      "windows_roots": [
+        "%USERPROFILE%/AppData/Local/Google/Chrome/User Data",
+        "%USERPROFILE%/AppData/Local/Microsoft/Edge/User Data",
+        "%USERPROFILE%/AppData/Local/BraveSoftware/Brave-Browser/User Data",
+        "%USERPROFILE%/AppData/Local/Vivaldi/User Data",
+        "%USERPROFILE%/AppData/Local/Chromium/User Data"
+      ],
+      "linux_sim_roots": [
+        "%DATAPATH%/sim/browsers/chrome/User Data",
+        "%DATAPATH%/sim/browsers/edge/User Data",
+        "%DATAPATH%/sim/browsers/brave/User Data",
+        "%DATAPATH%/sim/browsers/vivaldi/User Data",
+        "%DATAPATH%/sim/browsers/chromium/User Data"
+      ],
+      "profile_globs": ["Default", "Profile *", "Guest Profile", "System Profile"],
+      "notes": "Each root contains one directory per browser profile. Trace paths are relative to the selected profile directory."
+    },
+    {
+      "id": "opera_profile",
+      "family": "chromium",
+      "root_is_profile": true,
+      "browsers": ["Opera"],
+      "windows_roots": ["%USERPROFILE%/AppData/Roaming/Opera Software/Opera Stable"],
+      "linux_sim_roots": ["%DATAPATH%/sim/browsers/opera/Opera Stable"],
+      "profile_globs": ["."],
+      "notes": "Opera stores a single profile directly at this root; root_is_profile tells the loader not to append a profile directory."
+    },
+    {
+      "id": "firefox_profiles",
+      "family": "firefox",
+      "root_is_profile": false,
+      "browsers": ["Firefox"],
+      "windows_roots": ["%USERPROFILE%/AppData/Roaming/Mozilla/Firefox/Profiles"],
+      "linux_sim_roots": ["%DATAPATH%/sim/browsers/firefox/profiles"],
+      "profile_globs": ["*.default", "*.default-release", "*.default-esr"],
+      "notes": "Firefox profiles are directories below the Profiles root. Each selected directory is the profile root used by the trace paths."
+    }
+  ],
+  "trace_kinds": [
+    {
+      "id": "history",
+      "title": "Browsing History",
+      "risk": "Low",
+      "default_enabled": true,
+      "description": "Visited URLs, visits and search terms. Chromium bookmarks live in a separate file; Firefox bookmark rows are protected by the where clause.",
+      "sqlite": [
+        {
+          "family": "chromium",
+          "database": "History",
+          "table": "urls",
+          "where": "1=1",
+          "optional": false,
+          "description": "Visited URL rows."
+        },
+        {
+          "family": "chromium",
+          "database": "History",
+          "table": "visits",
+          "where": "1=1",
+          "optional": false,
+          "description": "Visit timestamps."
+        },
+        {
+          "family": "chromium",
+          "database": "History",
+          "table": "keyword_search_terms",
+          "where": "1=1",
+          "optional": true,
+          "description": "Search terms entered in the address bar."
+        },
+        {
+          "family": "chromium",
+          "database": "History",
+          "table": "segments",
+          "where": "1=1",
+          "optional": true,
+          "description": "History segment metadata."
+        },
+        {
+          "family": "chromium",
+          "database": "History",
+          "table": "segment_usage",
+          "where": "1=1",
+          "optional": true,
+          "description": "History segment usage counters."
+        },
+        {
+          "family": "firefox",
+          "database": "places.sqlite",
+          "table": "moz_historyvisits",
+          "where": "1=1",
+          "optional": false,
+          "description": "Firefox visit rows."
+        },
+        {
+          "family": "firefox",
+          "database": "places.sqlite",
+          "table": "moz_places",
+          "where": "id NOT IN (SELECT fk FROM moz_bookmarks WHERE fk IS NOT NULL)",
+          "optional": false,
+          "description": "Firefox URL rows that are not referenced by a bookmark."
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "cookies",
+      "title": "Cookies",
+      "risk": "Low",
+      "default_enabled": true,
+      "description": "Browser cookies for all profiles. Clearing cookies signs the user out of sites, so callers should warn before running.",
+      "sqlite": [
+        {
+          "family": "chromium",
+          "database": "Network/Cookies",
+          "table": "cookies",
+          "where": "1=1",
+          "optional": true,
+          "description": "Current Chromium cookie database location."
+        },
+        {
+          "family": "chromium",
+          "database": "Cookies",
+          "table": "cookies",
+          "where": "1=1",
+          "optional": true,
+          "description": "Legacy Chromium cookie database location."
+        },
+        {
+          "family": "firefox",
+          "database": "cookies.sqlite",
+          "table": "moz_cookies",
+          "where": "1=1",
+          "optional": false,
+          "description": "Firefox cookie rows."
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "cache",
+      "title": "Browser Cache",
+      "risk": "Low",
+      "default_enabled": true,
+      "description": "HTTP, code, GPU and shader caches. Browsers rebuild these automatically.",
+      "sqlite": [],
+      "files": [
+        {
+          "family": "chromium",
+          "globs": [
+            "Cache/*",
+            "Code Cache/*",
+            "GPUCache/*",
+            "DawnCache/*",
+            "GrShaderCache/*",
+            "ShaderCache/*",
+            "Service Worker/CacheStorage/*",
+            "Service Worker/ScriptCache/*"
+          ],
+          "description": "Chromium profile cache trees."
+        },
+        {
+          "family": "firefox",
+          "globs": [
+            "cache2/*",
+            "startupCache/*",
+            "shader-cache/*",
+            "thumbnails/*"
+          ],
+          "description": "Firefox cache trees."
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "title": "Session Restore Data",
+      "risk": "Low",
+      "default_enabled": true,
+      "description": "Open-tab and session-restore snapshots. Removing them closes the browser's restore list, not the currently running browser.",
+      "sqlite": [],
+      "files": [
+        {
+          "family": "chromium",
+          "globs": ["Current Session", "Current Tabs", "Last Session", "Last Tabs", "Sessions/*"],
+          "description": "Chromium session and tab snapshots."
+        },
+        {
+          "family": "firefox",
+          "globs": ["sessionstore.jsonlz4", "sessionstore-backups/*"],
+          "description": "Firefox session-store snapshots and backups."
+        }
+      ]
+    },
+    {
+      "id": "formdata",
+      "title": "Form and Autofill Data",
+      "risk": "Low",
+      "default_enabled": true,
+      "description": "Saved form entries and address/contact autofill records. Payment instruments and passwords are not included.",
+      "sqlite": [
+        {
+          "family": "chromium",
+          "database": "Web Data",
+          "table": "autofill",
+          "where": "1=1",
+          "optional": false,
+          "description": "Saved form field values."
+        },
+        {
+          "family": "chromium",
+          "database": "Web Data",
+          "table": "autofill_profiles",
+          "where": "1=1",
+          "optional": true,
+          "description": "Autofill profile records."
+        },
+        {
+          "family": "chromium",
+          "database": "Web Data",
+          "table": "autofill_profile_names",
+          "where": "1=1",
+          "optional": true,
+          "description": "Names attached to autofill profiles."
+        },
+        {
+          "family": "chromium",
+          "database": "Web Data",
+          "table": "autofill_profile_emails",
+          "where": "1=1",
+          "optional": true,
+          "description": "E-mail addresses attached to autofill profiles."
+        },
+        {
+          "family": "chromium",
+          "database": "Web Data",
+          "table": "autofill_profile_phones",
+          "where": "1=1",
+          "optional": true,
+          "description": "Phone numbers attached to autofill profiles."
+        },
+        {
+          "family": "firefox",
+          "database": "formhistory.sqlite",
+          "table": "moz_formhistory",
+          "where": "1=1",
+          "optional": true,
+          "description": "Firefox saved form history."
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "passwords",
+      "title": "Saved Passwords",
+      "risk": "High",
+      "default_enabled": false,
+      "opt_in": true,
+      "description": "Password-store rows and key material. Disabled by default and also protected by the password exclusions; never enabled by the default sweep.",
+      "sqlite": [
+        {
+          "family": "chromium",
+          "database": "Login Data",
+          "table": "logins",
+          "where": "1=1",
+          "optional": false,
+          "description": "Chromium saved login rows."
+        },
+        {
+          "family": "chromium",
+          "database": "Login Data For Account",
+          "table": "logins",
+          "where": "1=1",
+          "optional": true,
+          "description": "Chromium account-scoped saved login rows."
+        }
+      ],
+      "files": [
+        {
+          "family": "firefox",
+          "globs": ["logins.json", "logins-backup.json", "key4.db", "key3.db", "signons.sqlite"],
+          "description": "Firefox password-store and key files."
+        }
+      ]
+    },
+    {
+      "id": "downloads",
+      "title": "Download History",
+      "risk": "Low",
+      "default_enabled": true,
+      "description": "Download-history rows only. Downloaded files on disk are never removed by this trace kind.",
+      "sqlite": [
+        {
+          "family": "chromium",
+          "database": "History",
+          "table": "downloads",
+          "where": "1=1",
+          "optional": false,
+          "description": "Chromium download records."
+        },
+        {
+          "family": "chromium",
+          "database": "History",
+          "table": "downloads_url_chains",
+          "where": "1=1",
+          "optional": false,
+          "description": "Redirect chains for Chromium downloads."
+        },
+        {
+          "family": "chromium",
+          "database": "History",
+          "table": "downloads_slices",
+          "where": "1=1",
+          "optional": true,
+          "description": "Chunk metadata for Chromium downloads."
+        },
+        {
+          "family": "firefox",
+          "database": "places.sqlite",
+          "table": "moz_annos",
+          "where": "anno_attribute_id IN (SELECT id FROM moz_anno_attributes WHERE name LIKE 'downloads/%')",
+          "optional": true,
+          "description": "Firefox download annotations in places.sqlite."
+        }
+      ],
+      "files": [
+        {
+          "family": "firefox",
+          "globs": ["downloads.sqlite"],
+          "description": "Legacy Firefox download database, removed only when present."
+        }
+      ]
+    },
+    {
+      "id": "site_data",
+      "title": "Site Data",
+      "risk": "Medium",
+      "default_enabled": true,
+      "requires_confirmation": true,
+      "description": "Local storage, IndexedDB, service-worker databases and web SQL stores. Clearing site data can reset preferences or sign the user out of sites that do not use cookie auth.",
+      "sqlite": [
+        {
+          "family": "firefox",
+          "database": "webappsstore.sqlite",
+          "table": "webappsstore2",
+          "where": "1=1",
+          "optional": true,
+          "description": "Legacy Firefox web storage database."
+        }
+      ],
+      "files": [
+        {
+          "family": "chromium",
+          "globs": [
+            "Local Storage/leveldb/*",
+            "Session Storage/*",
+            "IndexedDB/*",
+            "Service Worker/Database/*",
+            "databases/*",
+            "WebStorage/*",
+            "File System/*",
+            "Shared Dictionary/*"
+          ],
+          "description": "Chromium per-origin storage trees."
+        },
+        {
+          "family": "firefox",
+          "globs": [
+            "storage/default/*",
+            "storage/permanent/*",
+            "storage/temporary/*",
+            "indexedDB/*"
+          ],
+          "description": "Firefox per-origin storage trees."
+        }
+      ]
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "bookmarks.chromium",
+      "profiles": ["chromium"],
+      "globs": ["**/Bookmarks", "**/Bookmarks.bak", "**/Bookmarks.msft"],
+      "reason": "Bookmarks are personal data and are never removed by the default privacy sweep."
+    },
+    {
+      "id": "bookmarks.firefox",
+      "profiles": ["firefox"],
+      "globs": ["**/bookmarks.html", "**/bookmarkbackups/*"],
+      "sqlite_tables": ["places.sqlite:moz_bookmarks", "places.sqlite:moz_bookmarks_deleted"],
+      "reason": "Firefox bookmark tables and backup files are protected even when history is cleaned."
+    },
+    {
+      "id": "passwords.chromium",
+      "profiles": ["chromium"],
+      "globs": ["**/Login Data", "**/Login Data-journal", "**/Login Data For Account"],
+      "reason": "Saved passwords are excluded by default; the passwords trace kind must be explicitly opted in."
+    },
+    {
+      "id": "passwords.firefox",
+      "profiles": ["firefox"],
+      "globs": ["**/logins.json", "**/logins-backup.json", "**/key4.db", "**/key3.db", "**/signons.sqlite"],
+      "reason": "Firefox password-store and key material are excluded by default."
+    },
+    {
+      "id": "extensions.chromium",
+      "profiles": ["chromium"],
+      "globs": ["**/Extensions/**", "**/Extension State/**", "**/Local Extension Settings/**", "**/Sync Extension Settings/**"],
+      "reason": "Extension code and settings are protected so a privacy sweep cannot disable installed extensions."
+    },
+    {
+      "id": "extensions.firefox",
+      "profiles": ["firefox"],
+      "globs": ["**/extensions/**", "**/extension-preferences.json", "**/extension-store/**"],
+      "reason": "Firefox extension data is protected by default."
+    },
+    {
+      "id": "browser_preferences",
+      "profiles": ["chromium", "firefox"],
+      "globs": ["**/Preferences", "**/Secure Preferences", "**/prefs.js", "**/user.js"],
+      "reason": "Browser settings files are configuration, not traces, and are not removed by a privacy sweep."
+    }
+  ],
+  "default_exclusions": [
+    "bookmarks.chromium",
+    "bookmarks.firefox",
+    "passwords.chromium",
+    "passwords.firefox",
+    "extensions.chromium",
+    "extensions.firefox",
+    "browser_preferences"
+  ]
+}

@@ -1,0 +1,17 @@
+[Unit]
+Description=AegisCare background service
+Documentation=file:///opt/aegiscare/share/doc/aegiscare/BUILD.md
+After=default.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/aegiscare
+Environment=AEGIS_INSTALL_DIR=/opt/aegiscare
+ExecStart=/opt/aegiscare/AegisService --console
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+RuntimeDirectory=aegiscare
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,17 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Build automation for the ASC-RS clean-room rebuild"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+asc-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+chrono.workspace = true
+regex.workspace = true
+tempfile.workspace = true

@@ -1,0 +1,365 @@
+{
+  "schema_version": 1,
+  "pack": "startup_known",
+  "title": "ASC-RS original startup trust and suspicion rules",
+  "license": "Original content created for the ASC-RS clean-room rebuild. Not copied from the vendor's startupWhite/startupBlack/startupSignature databases.",
+  "description": "Generic publisher, process and command-line indicators used by the Startup Optimize module. Trust entries only raise confidence; they never suppress a suspicious command-line match.",
+  "trust_levels": {
+    "known_good": "Publisher or process name commonly shipped by a major platform or hardware vendor. Still verify the on-disk path and signature.",
+    "unknown": "No trust match.",
+    "suspicious": "Matches at least one suspicious indicator."
+  },
+  "publishers": [
+    {
+      "id": "microsoft",
+      "display_name": "Microsoft Corporation",
+      "aliases": ["microsoft corporation", "microsoft windows", "microsoft windows publisher"],
+      "trust": "known_good",
+      "notes": "Windows components, Defender, Office and Microsoft update services."
+    },
+    {
+      "id": "intel",
+      "display_name": "Intel Corporation",
+      "aliases": ["intel corporation", "intel(r) corporation", "intel semiconductor"],
+      "trust": "known_good",
+      "notes": "Graphics, chipset and management-engine components."
+    },
+    {
+      "id": "nvidia",
+      "display_name": "NVIDIA Corporation",
+      "aliases": ["nvidia corporation", "nvidia"],
+      "trust": "known_good",
+      "notes": "Display drivers, NVContainer and GeForce experience components."
+    },
+    {
+      "id": "amd",
+      "display_name": "Advanced Micro Devices, Inc.",
+      "aliases": ["advanced micro devices, inc.", "advanced micro devices", "amd"],
+      "trust": "known_good",
+      "notes": "Radeon software, chipset and processor support components."
+    },
+    {
+      "id": "realtek",
+      "display_name": "Realtek Semiconductor Corp.",
+      "aliases": ["realtek semiconductor corp.", "realtek semiconductor", "realtek"],
+      "trust": "known_good",
+      "notes": "Audio codec and network interface utilities."
+    },
+    {
+      "id": "google",
+      "display_name": "Google LLC",
+      "aliases": ["google llc", "google inc.", "google"],
+      "trust": "known_good",
+      "notes": "Chrome and Google update components."
+    },
+    {
+      "id": "mozilla",
+      "display_name": "Mozilla Corporation",
+      "aliases": ["mozilla corporation", "mozilla"],
+      "trust": "known_good",
+      "notes": "Firefox and Mozilla maintenance components."
+    }
+  ],
+  "processes": [
+    {
+      "name": "explorer.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%WINDIR%/explorer.exe"],
+      "trust": "known_good",
+      "category": "shell",
+      "notes": "Windows shell. Variants outside the Windows directory are suspicious."
+    },
+    {
+      "name": "svchost.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%WINDIR%/System32/svchost.exe"],
+      "trust": "known_good",
+      "category": "system",
+      "notes": "Service host. A copy in a user-writable directory is a classic masquerade."
+    },
+    {
+      "name": "dwm.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%WINDIR%/System32/dwm.exe"],
+      "trust": "known_good",
+      "category": "system",
+      "notes": "Desktop Window Manager."
+    },
+    {
+      "name": "taskhostw.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%WINDIR%/System32/taskhostw.exe"],
+      "trust": "known_good",
+      "category": "system",
+      "notes": "Task host process for scheduled background work."
+    },
+    {
+      "name": "sihost.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%WINDIR%/System32/sihost.exe"],
+      "trust": "known_good",
+      "category": "shell",
+      "notes": "Shell infrastructure host."
+    },
+    {
+      "name": "ctfmon.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%WINDIR%/System32/ctfmon.exe"],
+      "trust": "known_good",
+      "category": "input",
+      "notes": "Text input and language bar host."
+    },
+    {
+      "name": "RuntimeBroker.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%WINDIR%/System32/RuntimeBroker.exe"],
+      "trust": "known_good",
+      "category": "system",
+      "notes": "Brokers permissions for packaged applications."
+    },
+    {
+      "name": "SearchHost.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%WINDIR%/SystemApps/Microsoft.Windows.Search_*/SearchHost.exe"],
+      "trust": "known_good",
+      "category": "shell",
+      "notes": "Windows Search UI host. Expected path uses a versioned SystemApps component directory."
+    },
+    {
+      "name": "StartMenuExperienceHost.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%WINDIR%/SystemApps/Microsoft.Windows.StartMenuExperienceHost_*/StartMenuExperienceHost.exe"],
+      "trust": "known_good",
+      "category": "shell",
+      "notes": "Start menu host process."
+    },
+    {
+      "name": "SecurityHealthSystray.exe",
+      "publisher_id": "microsoft",
+      "expected_paths": ["%PROGRAMFILES%/Windows Defender/SecurityHealth/SecurityHealthSystray.exe"],
+      "trust": "known_good",
+      "category": "security",
+      "notes": "Defender security-health tray process."
+    },
+    {
+      "name": "igfxTray.exe",
+      "publisher_id": "intel",
+      "expected_paths": ["%WINDIR%/System32/igfxTray.exe"],
+      "trust": "known_good",
+      "category": "graphics",
+      "notes": "Intel graphics tray utility on older driver packages."
+    },
+    {
+      "name": "igfxEM.exe",
+      "publisher_id": "intel",
+      "expected_paths": ["%WINDIR%/System32/igfxEM.exe"],
+      "trust": "known_good",
+      "category": "graphics",
+      "notes": "Intel graphics event manager."
+    },
+    {
+      "name": "IntelGraphicsSoftware.exe",
+      "publisher_id": "intel",
+      "expected_paths": ["%PROGRAMFILES%/Intel/Intel Graphics Software/*"],
+      "trust": "known_good",
+      "category": "graphics",
+      "notes": "Intel Graphics Software control panel."
+    },
+    {
+      "name": "nvcontainer.exe",
+      "publisher_id": "nvidia",
+      "expected_paths": ["%PROGRAMFILES%/NVIDIA Corporation/NvContainer/nvcontainer.exe"],
+      "trust": "known_good",
+      "category": "graphics",
+      "notes": "NVIDIA container process."
+    },
+    {
+      "name": "nvsphelper64.exe",
+      "publisher_id": "nvidia",
+      "expected_paths": ["%PROGRAMFILES%/NVIDIA Corporation/NvContainer/nvsphelper64.exe"],
+      "trust": "known_good",
+      "category": "graphics",
+      "notes": "NVIDIA display helper."
+    },
+    {
+      "name": "NVDisplay.Container.exe",
+      "publisher_id": "nvidia",
+      "expected_paths": ["%PROGRAMFILES%/NVIDIA Corporation/*/NVDisplay.Container.exe"],
+      "trust": "known_good",
+      "category": "graphics",
+      "notes": "NVIDIA display container service."
+    },
+    {
+      "name": "RadeonSoftware.exe",
+      "publisher_id": "amd",
+      "expected_paths": ["%PROGRAMFILES%/AMD/AMD Software/*"],
+      "trust": "known_good",
+      "category": "graphics",
+      "notes": "AMD Radeon Software control panel."
+    },
+    {
+      "name": "AMDRSServ.exe",
+      "publisher_id": "amd",
+      "expected_paths": ["%PROGRAMFILES%/AMD/AMD Software/*"],
+      "trust": "known_good",
+      "category": "graphics",
+      "notes": "AMD Radeon settings service."
+    },
+    {
+      "name": "RtkAudUService64.exe",
+      "publisher_id": "realtek",
+      "expected_paths": ["%WINDIR%/System32/RtkAudUService64.exe"],
+      "trust": "known_good",
+      "category": "audio",
+      "notes": "Realtek audio universal service."
+    },
+    {
+      "name": "RtHDVCpl.exe",
+      "publisher_id": "realtek",
+      "expected_paths": ["%WINDIR%/RtHDVCpl.exe", "%PROGRAMFILES%/Realtek/*"],
+      "trust": "known_good",
+      "category": "audio",
+      "notes": "Realtek HD audio control panel."
+    },
+    {
+      "name": "RtkNGUI64.exe",
+      "publisher_id": "realtek",
+      "expected_paths": ["%WINDIR%/RtkNGUI64.exe", "%PROGRAMFILES%/Realtek/*"],
+      "trust": "known_good",
+      "category": "audio",
+      "notes": "Realtek audio manager UI."
+    },
+    {
+      "name": "GoogleUpdate.exe",
+      "publisher_id": "google",
+      "expected_paths": ["%USERPROFILE%/AppData/Local/Google/Update/GoogleUpdate.exe", "%PROGRAMFILES%/Google/Update/GoogleUpdate.exe"],
+      "trust": "known_good",
+      "category": "updater",
+      "notes": "Google update client."
+    },
+    {
+      "name": "GoogleCrashHandler.exe",
+      "publisher_id": "google",
+      "expected_paths": ["%PROGRAMFILES%/Google/Update/*"],
+      "trust": "known_good",
+      "category": "updater",
+      "notes": "Google crash handler."
+    },
+    {
+      "name": "GoogleCrashHandler64.exe",
+      "publisher_id": "google",
+      "expected_paths": ["%PROGRAMFILES%/Google/Update/*"],
+      "trust": "known_good",
+      "category": "updater",
+      "notes": "64-bit Google crash handler."
+    },
+    {
+      "name": "firefox.exe",
+      "publisher_id": "mozilla",
+      "expected_paths": ["%PROGRAMFILES%/Mozilla Firefox/firefox.exe", "%PROGRAMFILES(X86)%/Mozilla Firefox/firefox.exe"],
+      "trust": "known_good",
+      "category": "browser",
+      "notes": "Mozilla Firefox browser."
+    },
+    {
+      "name": "default-browser-agent.exe",
+      "publisher_id": "mozilla",
+      "expected_paths": ["%PROGRAMFILES%/Mozilla Firefox/default-browser-agent.exe", "%PROGRAMFILES(X86)%/Mozilla Firefox/default-browser-agent.exe"],
+      "trust": "known_good",
+      "category": "browser",
+      "notes": "Firefox default-browser helper."
+    }
+  ],
+  "suspicious_indicators": [
+    {
+      "id": "temp_path",
+      "title": "Startup command runs from a temporary directory",
+      "field": "command",
+      "match": "path_under",
+      "values": ["%TEMP%", "%WINDIR%/Temp", "%USERPROFILE%/AppData/Local/Temp", "%USERPROFILE%/Downloads", "/tmp/", "/var/tmp/"],
+      "severity": "High",
+      "description": "Legitimate startup programs usually install under Program Files or the Windows directory. A temp or download path strongly suggests a dropped payload."
+    },
+    {
+      "id": "encoded_powershell",
+      "title": "Encoded PowerShell command line",
+      "field": "command",
+      "match": "contains_any",
+      "values": ["-encodedcommand", "-enc ", "frombase64string", "-windowstyle hidden", "-w hidden"],
+      "severity": "Critical",
+      "description": "Encoded or hidden PowerShell is a common way to conceal a startup payload. It is almost never appropriate in a normal startup entry."
+    },
+    {
+      "id": "mshta",
+      "title": "MSHTA script host in startup",
+      "field": "command",
+      "match": "contains_any",
+      "values": ["mshta.exe", "mshta "],
+      "severity": "High",
+      "description": "MSHTA executes HTML application scripts. Startup entries that use it should be reviewed as potentially malicious."
+    },
+    {
+      "id": "wscript",
+      "title": "Windows Script Host in startup",
+      "field": "command",
+      "match": "contains_any",
+      "values": ["wscript.exe", "cscript.exe"],
+      "severity": "High",
+      "description": "WScript/CScript run VBScript or JScript. A script host in a startup command is suspicious unless a known management product owns it."
+    },
+    {
+      "id": "unsigned_binary",
+      "title": "Unsigned or unknown publisher",
+      "field": "signature",
+      "match": "equals_any",
+      "values": ["unsigned", "unknown", "invalid"],
+      "severity": "Medium",
+      "description": "The binary has no valid Authenticode signer or the signature cannot be verified. Combine with path and command-line evidence before recommending removal."
+    },
+    {
+      "id": "rundll32_remote",
+      "title": "Rundll32 executing remote or script content",
+      "field": "command",
+      "match": "all_of",
+      "values": ["rundll32.exe", "http"],
+      "severity": "High",
+      "description": "Rundll32 should load local DLL exports. A URL argument indicates proxy execution of remote content."
+    },
+    {
+      "id": "regsvr32_scrobj",
+      "title": "Regsvr32 scriptlet proxy execution",
+      "field": "command",
+      "match": "all_of",
+      "values": ["regsvr32.exe", "scrobj.dll", "/i:http"],
+      "severity": "Critical",
+      "description": "Regsvr32 with scrobj.dll and a remote scriptlet URL is a known application-allowlist bypass."
+    },
+    {
+      "id": "certutil_download",
+      "title": "Certutil used to download a payload",
+      "field": "command",
+      "match": "all_of",
+      "values": ["certutil", "-urlcache", "http"],
+      "severity": "High",
+      "description": "Certutil is a certificate utility; using it with -urlcache and an HTTP URL is a download technique, not normal startup behavior."
+    },
+    {
+      "id": "user_writable_system_process",
+      "title": "System process name outside a system directory",
+      "field": "command",
+      "match": "all_of",
+      "values": ["%USERPROFILE%", "svchost.exe"],
+      "severity": "Critical",
+      "description": "A core Windows process name in a user-writable location is a masquerade indicator. The same check applies to lsass.exe, csrss.exe and services.exe."
+    },
+    {
+      "id": "autorun_in_temp",
+      "title": "Autorun descriptor in a writable location",
+      "field": "path",
+      "match": "file_name_equals",
+      "values": ["autorun.inf"],
+      "severity": "High",
+      "description": "Autorun descriptors in temp, download or removable-media roots are commonly used for propagation."
+    }
+  ]
+}

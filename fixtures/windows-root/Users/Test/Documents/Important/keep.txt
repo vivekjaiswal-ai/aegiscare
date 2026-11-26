@@ -1,0 +1,2 @@
+This file is the target of the temp/cache-link symlink.
+A junk cleaner must neither follow nor delete it.

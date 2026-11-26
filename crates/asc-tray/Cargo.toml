@@ -1,0 +1,37 @@
+[package]
+name = "asc-tray"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["windows-tray"]
+# The native tray uses `tray-icon` and a winit event loop.  The dependencies
+# are target-gated below so Linux/CI builds and the headless event loop do not
+# need a desktop toolkit.
+windows-tray = ["dep:tray-icon", "dep:winit"]
+
+[[bin]]
+name = "AegisTray"
+path = "src/main.rs"
+
+[dependencies]
+asc-core.workspace = true
+serde.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+tray-icon = { workspace = true, optional = true }
+winit = { version = "0.30", optional = true }
+# Kept explicit instead of `workspace = true`: the workspace entry also enables
+# a feature name that the pinned windows 0.58 release does not export.
+windows = { version = "0.58", default-features = false, features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,26 @@
+[package]
+name = "asc-e2e"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dev-dependencies]
+asc-app.workspace = true
+asc-core.workspace = true
+asc-db.workspace = true
+asc-scan.workspace = true
+asc-clean.workspace = true
+asc-registry.workspace = true
+asc-privacy.workspace = true
+asc-startup.workspace = true
+asc-optimize.workspace = true
+asc-monitor.workspace = true
+asc-service.workspace = true
+asc-tray.workspace = true
+asc-updater.workspace = true
+asc-surfing.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+chrono.workspace = true
+rusqlite.workspace = true

@@ -1,0 +1,23 @@
+{
+  "defender": "Enabled",
+  "firewall": "Disabled",
+  "uac": "Enabled",
+  "smbv1": "Enabled",
+  "rdp": "Disabled",
+  "secure_boot": "Enabled",
+  "os_build": "Windows 11 Pro 24H2 (26100.2314)",
+  "missing_updates": 2,
+  "outdated_drivers": 1,
+  "dns_servers": [
+    "10.0.0.1",
+    "1.1.1.1"
+  ],
+  "proxy_enabled": false,
+  "hosts_suspicious": 1,
+  "open_ports": [
+    135,
+    443,
+    445,
+    3389
+  ]
+}

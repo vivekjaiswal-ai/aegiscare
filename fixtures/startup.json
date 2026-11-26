@@ -1,0 +1,232 @@
+{
+  "schema": "asc-startup-sim/1",
+  "note": "Twelve synthetic startup items: 4 safe, 3 unknown, 3 risky, 2 blacklisted.",
+  "items": [
+    {
+      "id": "startup-securityhealth",
+      "name": "SecurityHealth",
+      "command": "%SystemRoot%/System32/SecurityHealthSystray.exe",
+      "args": [],
+      "location": "hklm_run",
+      "enabled": true,
+      "publisher": "Microsoft Corporation",
+      "file_exists": true,
+      "signed": true,
+      "impact": "low",
+      "source": "registry",
+      "classification": "safe",
+      "recommendation": "keep",
+      "md5": "b41d0e7a2c4f6a8b0c1d2e3f4a5b6c7d",
+      "reason": "Windows Defender tray component with a valid Microsoft signature."
+    },
+    {
+      "id": "startup-onedrive",
+      "name": "OneDrive",
+      "command": "%USERPROFILE%/AppData/Local/Microsoft/OneDrive/OneDrive.exe",
+      "args": [
+        "/background"
+      ],
+      "location": "hkcu_run",
+      "enabled": true,
+      "publisher": "Microsoft Corporation",
+      "file_exists": true,
+      "signed": true,
+      "impact": "low",
+      "source": "registry",
+      "classification": "safe",
+      "recommendation": "keep",
+      "md5": "c52e1f8b3d5a7b9c1d2e3f4a5b6c7d8e",
+      "reason": "Known cloud-sync client in a standard per-user install path."
+    },
+    {
+      "id": "startup-contososync",
+      "name": "ContosoSync",
+      "command": "%ProgramFiles%/Contoso Widget Studio/contososync.exe",
+      "args": [
+        "--tray"
+      ],
+      "location": "hklm_run",
+      "enabled": true,
+      "publisher": "Contoso Ltd.",
+      "file_exists": true,
+      "signed": true,
+      "impact": "medium",
+      "source": "registry",
+      "classification": "safe",
+      "recommendation": "keep",
+      "md5": "d63f2a9c4e6b8c0d1e2f3a4b5c6d7e8f",
+      "reason": "Signed application autostart in a standard install path."
+    },
+    {
+      "id": "startup-fabrikam-photo",
+      "name": "Fabrikam Photo Editor",
+      "command": "%ProgramFiles(x86)%/Fabrikam Photo Editor/photoeditor.exe",
+      "args": [
+        "/tray"
+      ],
+      "location": "startup_folder_common",
+      "enabled": true,
+      "publisher": "Fabrikam, Inc.",
+      "file_exists": true,
+      "signed": true,
+      "impact": "low",
+      "source": "startup_folder",
+      "classification": "safe",
+      "recommendation": "keep",
+      "md5": "e74a3b0d5f7c9d1e2f3a4b5c6d7e8f90",
+      "reason": "Signed 32-bit photo editor shortcut in the all-users Startup folder.",
+      "note": "The .lnk files in the fixture are documented pseudo-LNK stubs."
+    },
+    {
+      "id": "startup-qmlauncher",
+      "name": "QMLauncher",
+      "command": "%USERPROFILE%/AppData/Local/QMLauncher/qmlauncher.exe",
+      "args": [
+        "--startup"
+      ],
+      "location": "hkcu_run",
+      "enabled": false,
+      "publisher": "Unknown",
+      "file_exists": true,
+      "signed": false,
+      "impact": "high",
+      "source": "registry",
+      "classification": "unknown",
+      "recommendation": "review",
+      "md5": "f85b4c1e6a8d0e2f3a4b5c6d7e8f9012",
+      "reason": "Unsigned per-user executable with no publisher metadata; target is absent."
+    },
+    {
+      "id": "startup-winzip-quickpick",
+      "name": "WinZip Quick Pick",
+      "command": "%ProgramFiles%/WinZip/WZQKPICK.EXE",
+      "args": [],
+      "location": "hklm_run",
+      "enabled": false,
+      "publisher": "Corel Corporation",
+      "file_exists": true,
+      "signed": true,
+      "impact": "low",
+      "source": "registry",
+      "classification": "unknown",
+      "recommendation": "review",
+      "md5": "a96c5d2f7b9e1f3a4b5c6d7e8f901234",
+      "reason": "Known vendor name, but the app is not installed in either Program Files tree."
+    },
+    {
+      "id": "startup-legacy-driver-update",
+      "name": "LegacyDriverUpdate",
+      "command": "%ProgramFiles%/DriverAssist/DriverAssist.exe",
+      "args": [
+        "/update"
+      ],
+      "location": "scheduled_task",
+      "enabled": true,
+      "publisher": "Unknown",
+      "file_exists": true,
+      "signed": false,
+      "impact": "high",
+      "source": "scheduled_task",
+      "classification": "unknown",
+      "recommendation": "review",
+      "md5": "b07d6e3a8c0f2a4b5c6d7e8f90123456",
+      "reason": "Daily scheduled task with a missing executable and no publisher signature.",
+      "task_path": "\\LegacyDriverUpdate"
+    },
+    {
+      "id": "startup-display-optimizer",
+      "name": "DisplayOptimizer",
+      "command": "rundll32.exe",
+      "args": [
+        "\"%USERPROFILE%/AppData/Local/DisplayOpt/opt.dll\",Start"
+      ],
+      "location": "hkcu_run",
+      "enabled": true,
+      "publisher": "Unknown",
+      "file_exists": false,
+      "signed": false,
+      "impact": "high",
+      "source": "registry",
+      "classification": "risky",
+      "recommendation": "disable",
+      "md5": "c18e7f4b9d1a3b5c6d7e8f9012345678",
+      "reason": "Proxy execution through rundll32 with a missing per-user DLL."
+    },
+    {
+      "id": "startup-browser-toolbar",
+      "name": "BrowserToolbar",
+      "command": "%USERPROFILE%/AppData/Local/BrowserToolbar/tbhost.exe",
+      "args": [
+        "/startup"
+      ],
+      "location": "startup_folder_user",
+      "enabled": true,
+      "publisher": "Unknown",
+      "file_exists": false,
+      "signed": false,
+      "impact": "high",
+      "source": "startup_folder",
+      "classification": "risky",
+      "recommendation": "disable",
+      "md5": "d29f805c0e2b4c6d7e8f90123456789a",
+      "reason": "Unsigned per-user startup shortcut with a missing host and browser-toolbar naming."
+    },
+    {
+      "id": "startup-temp-updater",
+      "name": "TempUpdater",
+      "command": "%TEMP%/updhelper.exe",
+      "args": [
+        "/runonce"
+      ],
+      "location": "hkcu_run_once",
+      "enabled": true,
+      "publisher": "Unknown",
+      "file_exists": false,
+      "signed": false,
+      "impact": "high",
+      "source": "registry",
+      "classification": "risky",
+      "recommendation": "disable",
+      "md5": "e3a0916d1f3c5d7e8f90123456789abc",
+      "reason": "RunOnce entry points into %TEMP%, a common staging location for droppers."
+    },
+    {
+      "id": "startup-system-booster",
+      "name": "SystemBooster",
+      "command": "%ProgramFiles(x86)%/SystemBooster/sboost.exe",
+      "args": [
+        "/autostart"
+      ],
+      "location": "hklm_run",
+      "enabled": false,
+      "publisher": "SystemBooster Inc.",
+      "file_exists": false,
+      "signed": false,
+      "impact": "high",
+      "source": "registry",
+      "classification": "blacklisted",
+      "recommendation": "disable",
+      "md5": "f4b1a27e2a4d6e8f90123456789abcde",
+      "reason": "Matches the synthetic startup blacklist fixture; unsigned optimizer autostart.",
+      "blacklist_reason": "synthetic startupBlack.db entry (name + publisher)"
+    },
+    {
+      "id": "startup-search-protect",
+      "name": "SearchProtect",
+      "command": "C:/Users/Public/SearchProtect/sp.exe",
+      "args": [],
+      "location": "winlogon_shell",
+      "enabled": true,
+      "publisher": "Unknown",
+      "file_exists": false,
+      "signed": false,
+      "impact": "high",
+      "source": "winlogon",
+      "classification": "blacklisted",
+      "recommendation": "disable",
+      "md5": "05c2b38f3b5e7f90123456789abcdef0",
+      "reason": "Winlogon Shell hijack; blacklisted by the synthetic startup database.",
+      "blacklist_reason": "synthetic startupBlack.db entry (file name + publisher)"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "os_crypt": {
+    "encrypted_key": "RFBBUEkAAAAAc3ludGhldGljLWZpeHR1cmUta2V5"
+  },
+  "profile": {
+    "last_used": "Default",
+    "info_cache": {
+      "Default": {
+        "name": "Person 1",
+        "user_name": "test@example.invalid"
+      }
+    }
+  }
+}

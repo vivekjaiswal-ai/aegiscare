@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Optional per-user LaunchAgent that starts the AegisCare tray at login.
+
+  Install for the current user:
+    mkdir -p ~/Library/LaunchAgents
+    cp LaunchAgents/io.github.aegiscare.tray.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.github.aegiscare.tray.plist
+
+  Remove:
+    launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/io.github.aegiscare.tray.plist
+
+  The tray is optional. The GUI and CLI work without it, and the background
+  service is installed separately (packaging/linux uses a systemd user unit;
+  macOS users can add AegisService to a LaunchAgent of their own).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>io.github.aegiscare.tray</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Applications/AegisCare.app/Contents/MacOS/AegisTray</string>
+        <string>--minimized</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <false/>
+    <key>ProcessType</key>
+    <string>Interactive</string>
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+</dict>
+</plist>

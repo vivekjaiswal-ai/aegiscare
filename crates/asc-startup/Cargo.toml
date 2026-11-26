@@ -1,0 +1,21 @@
+[package]
+name = "asc-startup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+asc-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+rusqlite.workspace = true
+md5.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+rusqlite.workspace = true
+md5.workspace = true

@@ -1,0 +1,52 @@
+{
+  "id": "20261124-013200-000",
+  "created_at": "2026-11-24T01:32:00Z",
+  "items": [
+    {
+      "id": "backupfixture00",
+      "original_path": "C:\\Users\\Test\\AppData\\Local\\Temp\\old-cache.tmp",
+      "stored_path": "C/Users/Test/AppData/Local/Temp/old-cache.tmp",
+      "kind": "file",
+      "size": 294,
+      "sha256": "1334e14e5661cf33009d79f4fc78ac848ee1c26e362ad8f2e341021d45c389ab",
+      "category": "temp"
+    },
+    {
+      "id": "backupfixture01",
+      "original_path": "C:\\Users\\Test\\AppData\\Local\\Temp\\nested\\level2\\level3\\deep.log",
+      "stored_path": "C/Users/Test/AppData/Local/Temp/nested/level2/level3/deep.log",
+      "kind": "file",
+      "size": 368,
+      "sha256": "2cb8cf4b945d243eb66d96d680c50df860e4dc614316b9744d976da82e33f450",
+      "category": "temp"
+    },
+    {
+      "id": "backupfixture02",
+      "original_path": "C:\\Users\\Test\\AppData\\Local\\Temp\\nested\\level2\\level3\\notes.txt",
+      "stored_path": "C/Users/Test/AppData/Local/Temp/nested/level2/level3/notes.txt",
+      "kind": "file",
+      "size": 48,
+      "sha256": "08c22a243d1985c84d58e64b3ac6085831a5d04247aa8d77b9b2459f5c036659",
+      "category": "temp"
+    },
+    {
+      "id": "backupfixture03",
+      "original_path": "C:\\Users\\Test\\AppData\\Local\\Temp\\pinned-user-data.keep",
+      "stored_path": "C/Users/Test/AppData/Local/Temp/pinned-user-data.keep",
+      "kind": "file",
+      "size": 151,
+      "sha256": "a584882b3954393c37c2e2cb500ecf5dde9857450581c70db5fcf7d978590c85",
+      "category": "temp"
+    },
+    {
+      "id": "backupfixture04",
+      "original_path": "C:\\Users\\Test\\AppData\\Local\\Temp\\CrashReports",
+      "stored_path": "C/Users/Test/AppData/Local/Temp/CrashReports",
+      "kind": "directory",
+      "size": 63,
+      "sha256": null,
+      "category": "dumps"
+    }
+  ],
+  "total_bytes": 924
+}

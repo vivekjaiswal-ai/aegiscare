@@ -1,0 +1,30 @@
+[package]
+name = "asc-service"
+description = "AegisService: Windows service host, maintenance scheduler and IPC server for AegisCare"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "AegisService"
+path = "src/main.rs"
+
+[dependencies]
+asc-app.workspace = true
+asc-core.workspace = true
+asc-clean.workspace = true
+asc-monitor.workspace = true
+asc-optimize.workspace = true
+asc-scan.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+ctrlc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+windows-service.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

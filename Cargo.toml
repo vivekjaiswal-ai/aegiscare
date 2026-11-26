@@ -1,0 +1,76 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/asc-core",
+  "crates/asc-db",
+  "crates/asc-scan",
+  "crates/asc-clean",
+  "crates/asc-registry",
+  "crates/asc-privacy",
+  "crates/asc-startup",
+  "crates/asc-optimize",
+  "crates/asc-monitor",
+  "crates/asc-service",
+  "crates/asc-tray",
+  "crates/asc-updater",
+  "crates/asc-surfing",
+  "crates/asc-process",
+  "crates/asc-vault",
+  "crates/asc-app",
+  "crates/asc-gui",
+  "crates/asc-cli",
+  "crates/asc-e2e",
+  "xtask",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+asc-core = { path = "crates/asc-core" }
+asc-db = { path = "crates/asc-db" }
+asc-scan = { path = "crates/asc-scan" }
+asc-clean = { path = "crates/asc-clean" }
+asc-registry = { path = "crates/asc-registry" }
+asc-privacy = { path = "crates/asc-privacy" }
+asc-startup = { path = "crates/asc-startup" }
+asc-optimize = { path = "crates/asc-optimize" }
+asc-monitor = { path = "crates/asc-monitor" }
+asc-service = { path = "crates/asc-service" }
+asc-tray = { path = "crates/asc-tray" }
+asc-updater = { path = "crates/asc-updater" }
+asc-surfing = { path = "crates/asc-surfing" }
+asc-process = { path = "crates/asc-process" }
+asc-vault = { path = "crates/asc-vault" }
+asc-app = { path = "crates/asc-app" }
+
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+chrono = { version = "0.4", features = ["serde"] }
+walkdir = "2"
+regex = "1"
+sha2 = "0.10"
+md5 = "0.7"
+sysinfo = "0.33"
+rusqlite = { version = "0.32", features = ["bundled"] }
+encoding_rs = "0.8"
+egui = "0.29"
+eframe = { version = "0.29", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+tray-icon = "0.19"
+windows = { version = "0.58", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Registry", "Win32_System_Services", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_Storage_FileSystem", "Win32_System_EventLog", "Win32_System_IO", "Win32_System_Pipes"] }
+windows-service = "0.7"
+ctrlc = "3"
+tempfile = "3"
+libc = "0.2"
+getrandom = "0.4"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

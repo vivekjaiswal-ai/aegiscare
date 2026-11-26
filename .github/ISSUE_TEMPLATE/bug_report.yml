@@ -1,0 +1,55 @@
+name: Bug Report
+description: Report a bug in AegisCare GUI, CLI, Service, or cleaners
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Windows 11 / 10
+        - Linux (X11)
+        - Linux (Wayland)
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Desktop GUI (aegis-gui)
+        - CLI (aegis)
+        - Process Smart Manager (asc-process)
+        - Cleaners / Custom Clean (asc-clean)
+        - Optimizers / SMART / Network (asc-optimize)
+        - Privacy / Browser Extensions (asc-privacy)
+        - Spyware / Security / Vault (asc-scan / asc-vault)
+        - Updates (asc-updater)
+        - Background Service / Tray
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly. For GUI issues, mention Dark or Light theme.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `cargo run -p asc-gui` or `aegis scan --dry-run`
+        2. Click '...'
+        3. Observe error
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Diagnostics (`aegis doctor` or terminal output)
+      render: shell

@@ -1,0 +1,30 @@
+name: New Cleaner Rule / App Pack
+description: Suggest or contribute a cache/junk rule, browser profile, or update provider
+title: "[Rule]: "
+labels: ["good first issue", "rules"]
+body:
+  - type: dropdown
+    id: rule_type
+    attributes:
+      label: Rule Pack
+      options:
+        - Junk / Developer / App Cache (resources/rules/junk.json)
+        - Browser / Privacy Trace (resources/rules/privacy.json)
+        - Update Provider (asc-updater)
+        - Startup Classification (resources/rules/startup_known.json)
+    validations:
+      required: true
+  - type: input
+    id: app_name
+    attributes:
+      label: Application / Tool Name
+      placeholder: e.g., JetBrains Rider, pnpm store, Docker buildx
+    validations:
+      required: true
+  - type: textarea
+    id: paths
+    attributes:
+      label: Exact Paths & OS Locations
+      description: List the cache paths on Windows, Linux, and/or macOS and confirm they are strictly safe to delete (no user data, configs, or credentials).
+    validations:
+      required: true

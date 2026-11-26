@@ -1,0 +1,29 @@
+name: Feature Request
+description: Suggest a new optimizer, cleaner, UI improvement, or platform capability
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Target Platform(s)
+      multiple: true
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - All Platforms
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature description
+      description: What capability should AegisCare add, and how does it help users?
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety & Reversibility
+      description: How should dry-run mode and Rescue Center undo work for this feature?

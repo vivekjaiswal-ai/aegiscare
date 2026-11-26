@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "name": "AdvancedSystemCareService20",
+  "installed_at": null,
+  "last_started_at": "2026-11-26T08:01:55.956871427Z",
+  "last_stopped_at": "2026-11-26T08:01:56.091179354Z",
+  "start_count": 5,
+  "tick_count": 5,
+  "last_tick_at": "2026-11-26T08:01:55.971814259Z",
+  "last_job": "AutoSweep",
+  "last_job_at": "2026-11-26T08:01:55.971814259Z",
+  "last_job_ok": true,
+  "last_health_level": 89
+}

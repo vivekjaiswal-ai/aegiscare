@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.aegiscare</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>AegisCare</name>
+  <summary>Offline system care: clean, optimize and protect</summary>
+  <description>
+    <p>
+      AegisCare is an open-source system care application for Windows, Linux and
+      macOS. It scans junk, startup items, privacy traces and common security
+      issues, and offers dry-run-first fixes with backups.
+    </p>
+    <p>
+      Everything runs locally and offline. There is no licence key, activation,
+      account, trial, advertising or telemetry.
+    </p>
+  </description>
+  <launchable type="desktop-id">aegis-care.desktop</launchable>
+  <url type="homepage">https://example.invalid/aegiscare</url>
+  <developer_name>AegisCare contributors</developer_name>
+  <categories>
+    <category>System</category>
+    <category>Utility</category>
+    <category>Security</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-11-26">
+      <description>
+        <p>First AegisCare release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

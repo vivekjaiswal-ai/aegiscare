@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=AegisCare
+GenericName=System Care
+Comment=Offline system care: clean, optimize and protect
+Exec=aegis-gui %U
+TryExec=aegis-gui
+Icon=aegis
+Terminal=false
+Categories=System;Utility;Security;
+Keywords=clean;optimize;protect;privacy;system;care;
+StartupNotify=true
+StartupWMClass=AegisCare
+X-GNOME-UsesNotifications=true

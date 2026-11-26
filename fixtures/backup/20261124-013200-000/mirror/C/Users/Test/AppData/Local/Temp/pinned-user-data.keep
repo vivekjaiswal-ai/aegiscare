@@ -1,0 +1,3 @@
+SYNTHETIC PINNED FILE.
+A cleaner must not delete this file when the test adds its item id to
+Ignore.ini / AppConfig.ignored_ids. See docs/FIXTURES.md.

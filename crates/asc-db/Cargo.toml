@@ -1,0 +1,16 @@
+[package]
+name = "asc-db"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+asc-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+rusqlite.workspace = true
+flate2 = "1"
+
+[dev-dependencies]
+tempfile.workspace = true

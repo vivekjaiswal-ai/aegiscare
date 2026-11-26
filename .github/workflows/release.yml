@@ -1,0 +1,247 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux
+            artifact: aegis-care-linux
+          - os: windows-latest
+            name: windows
+            artifact: aegis-care-windows
+          - os: macos-latest
+            name: macos
+            artifact: aegis-care-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.name }}
+
+      - name: Add macOS universal targets
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Linux GUI build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-dev libxcb1-dev libxkbcommon-dev libwayland-dev \
+            libxrandr-dev libxi-dev libxcursor-dev
+
+      - name: Test and package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cargo test --workspace --locked
+          scripts/build-linux.sh --skip-tests --no-appimage
+
+      - name: Test and package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cargo test --workspace --locked
+          scripts/build-macos.sh --skip-tests
+
+      - name: Test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: cargo test --workspace --locked
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+          ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup --no-progress -y
+          }
+          ./packaging/windows/build.ps1 -Configuration Release -SkipTests
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.AppImage
+            dist/*.dmg
+            dist/*.exe
+            dist/*.msi
+            dist/BUILD-INFO.json
+            dist/SHA256SUMS
+            dist/sbom/**
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Draft GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify tag matches Cargo.toml
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo_version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+          tag_version="${{ steps.version.outputs.version }}"
+          if [ -z "$cargo_version" ] || [ "$cargo_version" != "$tag_version" ]; then
+            echo "::error::tag v$tag_version does not match Cargo.toml workspace version ($cargo_version)"
+            exit 1
+          fi
+          echo "tag and Cargo.toml agree on $cargo_version"
+
+      - name: Collect release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          find artifacts -type f \( \
+            -name '*.zip' -o -name '*.tar.gz' -o -name '*.AppImage' -o -name '*.dmg' \
+            -o -name '*.exe' -o -name '*.msi' \) -exec cp -v {} release/ \;
+          for dir in artifacts/*; do
+            [ -d "$dir" ] || continue
+            platform="$(basename "$dir")"
+            if [ -f "$dir/BUILD-INFO.json" ]; then
+              cp "$dir/BUILD-INFO.json" "release/BUILD-INFO-$platform.json"
+            fi
+            if [ -f "$dir/SHA256SUMS" ]; then
+              cp "$dir/SHA256SUMS" "release/SHA256SUMS-$platform"
+            fi
+          done
+          cp docs/BUILD.md release/BUILD.md
+          cp docs/WINDOWS.md release/WINDOWS.md
+          cp docs/RELEASE.md release/RELEASE.md
+
+      - name: Write combined SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS' -printf '%f\n' \
+            | LC_ALL=C sort \
+            | xargs -r sha256sum > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Write release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          cat > release-notes.md <<EOF
+          # AegisCare ${version}
+
+          Offline system care for Windows, Linux and macOS. Clean, optimize and protect.
+
+          There is no licence key, activation, trial, account or bundled advertising.
+          Every feature is available offline.
+
+          ## Artifacts
+
+          - \`aegis-care-${version}-win64-setup.exe\` - Windows 10/11 x64 installer
+          - \`aegis-care-${version}-win64.zip\` - Windows portable payload
+          - \`aegis-care-${version}-win64.msi\` - optional WiX MSI
+          - \`aegis-care-${version}-macos-universal.zip\` - macOS 11+ universal app
+          - \`aegis-care-${version}-linux-x86_64.tar.gz\` - Linux install tree
+          - \`aegis-care-${version}-linux-x86_64.AppImage\` - optional AppImage
+          - \`SHA256SUMS\`, \`BUILD-INFO-*.json\`, \`BUILD.md\`, \`WINDOWS.md\`, \`RELEASE.md\`
+
+          ## Install
+
+          ### Windows
+
+          Run the setup EXE. It installs to \`%ProgramFiles%\\AegisCare\`, registers
+          \`AegisCareService\`, and preserves \`%APPDATA%\\AegisCare\` on uninstall.
+
+          ### macOS
+
+          Unzip, then drag \`AegisCare.app\` to \`/Applications\`. User data lives in
+          \`~/Library/Application Support/AegisCare\`.
+
+          ### Linux
+
+          \`\`\`sh
+          tar -xzf aegis-care-${version}-linux-x86_64.tar.gz
+          cd aegis-care-${version}-linux-x86_64
+          sudo ./install.sh --staged .
+          \`\`\`
+
+          This installs to \`/opt/aegiscare\` and links \`aegis\` into
+          \`~/.local/bin\`. User data lives in \`~/.config/aegiscare\`.
+
+          ## Verify
+
+          \`\`\`sh
+          sha256sum -c SHA256SUMS
+          \`\`\`
+
+          Release artifacts are unsigned unless a distributor supplies their own
+          signing identity. See \`RELEASE.md\`.
+
+          ## Assets
+
+          This release contains only AegisCare binaries and AegisCare-authored
+          resources. The brand assets, English strings, rules and documentation
+          are original to this project. No third-party product files are bundled.
+          EOF
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            --draft \
+            --verify-tag \
+            --title "AegisCare ${{ steps.version.outputs.version }}" \
+            --notes-file release-notes.md
+          gh release upload "$GITHUB_REF_NAME" release/* --clobber

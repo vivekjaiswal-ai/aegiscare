@@ -1,0 +1,198 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  lint:
+    name: Linux lint and packaging validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: lint
+
+      - name: Linux GUI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-dev libxcb1-dev libxkbcommon-dev libwayland-dev \
+            libxrandr-dev libxi-dev libxcursor-dev
+
+      - name: Check workspace formatting and tests
+        run: cargo run -p xtask -- check
+
+      - name: Headless GUI smoke test (Linux)
+        run: cargo run -p asc-gui -- --headless
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked
+
+      - name: Shell syntax
+        run: |
+          for script in scripts/*.sh packaging/windows/*.ps1; do
+            case "$script" in
+              *.sh) bash -n "$script" ;;
+            esac
+          done
+          bash -n packaging/linux/AppRun
+
+      - name: Validate XML and plist templates
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          import xml.etree.ElementTree as ET
+
+          for path in (
+              "packaging/windows/app.manifest",
+              "packaging/windows/aegis-care.wxs",
+              "packaging/linux/io.github.aegiscare.appdata.xml",
+          ):
+              ET.parse(path)
+              print(f"XML OK: {path}")
+
+          for path in (
+              "packaging/macos/Info.plist.in",
+              "packaging/macos/io.github.aegiscare.tray.plist",
+          ):
+              with open(path, "rb") as handle:
+                  plistlib.load(handle)
+              print(f"plist OK: {path}")
+          PY
+
+      - name: Resource manifest check
+        run: bash scripts/stage-resources.sh --check
+
+      - name: Check package identity is present
+        run: |
+          set -euo pipefail
+          grep -Fq 'Name="AegisCare"' packaging/windows/aegis-care.wxs
+          grep -Fq 'DefaultDirName={autopf}\AegisCare' packaging/windows/aegis-care.iss
+          grep -Fq '/opt/aegiscare' packaging/linux/aegiscare.service
+          grep -Fq 'BUNDLE_ID="io.github.aegiscare"' scripts/build-macos.sh
+          if grep -R -I -n -F \
+            -e 'IObitDir' \
+            -e 'AdvancedSystemCare' \
+            -e 'Advanced SystemCare' \
+            -e 'AdvancedSystemCareService' \
+            -e 'Software\IObit' \
+            -e 'Program Files\IObit' \
+            packaging; then
+            echo "::error::legacy IObit install identity found in packaging"
+            exit 1
+          fi
+
+  package:
+    name: Package ${{ matrix.name }}
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux
+            artifact: aegis-care-linux
+          - os: windows-latest
+            name: windows
+            artifact: aegis-care-windows
+          - os: macos-latest
+            name: macos
+            artifact: aegis-care-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: package-${{ matrix.name }}
+
+      - name: Add macOS universal targets
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Linux GUI build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-dev libxcb1-dev libxkbcommon-dev libwayland-dev \
+            libxrandr-dev libxi-dev libxcursor-dev
+
+      - name: Test and package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cargo test --workspace --locked
+          scripts/build-linux.sh --skip-tests --no-appimage
+
+      - name: Test and package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cargo test --workspace --locked
+          cargo run -p asc-gui -- --headless
+          scripts/build-macos.sh --skip-tests
+
+      - name: Test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo test --workspace --locked
+          cargo run -p asc-gui -- --headless
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+          ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup --no-progress -y
+          }
+          ./packaging/windows/build.ps1 -Configuration Release -SkipTests
+
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.AppImage
+            dist/*.dmg
+            dist/*.exe
+            dist/*.msi
+            dist/BUILD-INFO.json
+            dist/SHA256SUMS
+            dist/sbom/**
+          if-no-files-found: error
+          retention-days: 14

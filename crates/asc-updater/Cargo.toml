@@ -1,0 +1,24 @@
+[package]
+name = "asc-updater"
+description = "Update metadata, version comparison, verified downloads and staging for the ASC clean-room rebuild"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+# Enables the built-in plain-HTTP Fetcher used by `download()`. Without this
+# feature the crate performs no network I/O at all; callers can still supply
+# their own `Fetcher` implementation.
+http = []
+
+[dependencies]
+asc-core.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+md5.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

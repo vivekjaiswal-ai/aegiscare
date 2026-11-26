@@ -1,0 +1,40 @@
+{
+  "schema": "asc-uninstall-entry/1",
+  "hive": "HKLM",
+  "view": "64",
+  "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Advanced SystemCare 20",
+  "values": {
+    "DisplayName": {
+      "type": "REG_SZ",
+      "data": "Advanced SystemCare 20"
+    },
+    "DisplayVersion": {
+      "type": "REG_SZ",
+      "data": "20.0.1.256"
+    },
+    "Publisher": {
+      "type": "REG_SZ",
+      "data": "IObit"
+    },
+    "InstallLocation": {
+      "type": "REG_SZ",
+      "data": "C:\\Program Files (x86)\\IObit\\Advanced SystemCare"
+    },
+    "DisplayIcon": {
+      "type": "REG_SZ",
+      "data": "C:\\Program Files (x86)\\IObit\\Advanced SystemCare\\ASC.exe,0"
+    },
+    "UninstallString": {
+      "type": "REG_SZ",
+      "data": "\"C:\\Program Files (x86)\\IObit\\Advanced SystemCare\\unins000.exe\""
+    },
+    "InstallDate": {
+      "type": "REG_SZ",
+      "data": "20261124"
+    },
+    "EstimatedSize": {
+      "type": "REG_DWORD",
+      "data": 279552
+    }
+  }
+}

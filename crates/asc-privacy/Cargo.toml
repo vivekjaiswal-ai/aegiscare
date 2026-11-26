@@ -1,0 +1,23 @@
+[package]
+name = "asc-privacy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+asc-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+sysinfo.workspace = true
+rusqlite = { workspace = true, optional = true }
+
+[features]
+default = ["sqlite"]
+# Targeted row deletion inside browser SQLite databases. When disabled the
+# scanner still reports traces and the cleaner falls back to reporting an
+# unsupported fix instead of deleting whole databases.
+sqlite = ["dep:rusqlite"]
+
+[dev-dependencies]
+tempfile.workspace = true

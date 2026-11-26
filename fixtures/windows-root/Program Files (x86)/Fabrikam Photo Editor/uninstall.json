@@ -1,0 +1,40 @@
+{
+  "schema": "asc-uninstall-entry/1",
+  "hive": "HKLM",
+  "view": "32",
+  "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Fabrikam Photo Editor",
+  "values": {
+    "DisplayName": {
+      "type": "REG_SZ",
+      "data": "Fabrikam Photo Editor"
+    },
+    "DisplayVersion": {
+      "type": "REG_SZ",
+      "data": "12.4.1"
+    },
+    "Publisher": {
+      "type": "REG_SZ",
+      "data": "Fabrikam, Inc."
+    },
+    "InstallLocation": {
+      "type": "REG_SZ",
+      "data": "C:\\Program Files (x86)\\Fabrikam Photo Editor"
+    },
+    "DisplayIcon": {
+      "type": "REG_SZ",
+      "data": "C:\\Program Files (x86)\\Fabrikam Photo Editor\\photoeditor.exe,0"
+    },
+    "UninstallString": {
+      "type": "REG_SZ",
+      "data": "\"C:\\Program Files (x86)\\Fabrikam Photo Editor\\uninstall.exe\""
+    },
+    "InstallDate": {
+      "type": "REG_SZ",
+      "data": "20260304"
+    },
+    "EstimatedSize": {
+      "type": "REG_DWORD",
+      "data": 214016
+    }
+  }
+}

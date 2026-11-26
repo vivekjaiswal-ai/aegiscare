@@ -1,0 +1,8 @@
+#!/bin/sh
+# AegisCare AppImage entry point.
+# Sets the resource root inside the mounted AppDir and starts the GUI.
+set -eu
+HERE="${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}"
+export AEGIS_INSTALL_DIR="${AEGIS_INSTALL_DIR:-${ASC_INSTALL_DIR:-$HERE/usr/lib/aegiscare}}"
+export PATH="$HERE/usr/bin:$PATH"
+exec "$HERE/usr/bin/aegis-gui" "$@"

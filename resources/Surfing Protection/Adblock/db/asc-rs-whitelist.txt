@@ -1,0 +1,3 @@
+! ASC-RS original whitelist sample. Keep entries local to this file.
+@@||example.com^$document
+@@||example.org^$document

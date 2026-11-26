@@ -1,0 +1,47 @@
+[
+  {
+    "timestamp": "2026-11-26T08:11:38.252936947Z",
+    "kind": "scan",
+    "problems": 26,
+    "bytes": 0,
+    "fixed": 0,
+    "freed": 0,
+    "label": "Scan finished: 26 items, 0 B"
+  },
+  {
+    "timestamp": "2026-11-26T08:11:36.918481709Z",
+    "kind": "scan",
+    "problems": 0,
+    "bytes": 0,
+    "fixed": 0,
+    "freed": 0,
+    "label": "Scan finished: 0 items, 0 B"
+  },
+  {
+    "timestamp": "2026-11-26T08:03:32.672060070Z",
+    "kind": "scan",
+    "problems": 0,
+    "bytes": 0,
+    "fixed": 0,
+    "freed": 0,
+    "label": "Scan finished: 0 items, 0 B"
+  },
+  {
+    "timestamp": "2026-11-26T08:03:26.671632293Z",
+    "kind": "scan",
+    "problems": 0,
+    "bytes": 0,
+    "fixed": 0,
+    "freed": 0,
+    "label": "Scan finished: 0 items, 0 B"
+  },
+  {
+    "timestamp": "2026-11-26T08:03:21.661929487Z",
+    "kind": "scan",
+    "problems": 0,
+    "bytes": 0,
+    "fixed": 0,
+    "freed": 0,
+    "label": "Scan finished: 0 items, 0 B"
+  }
+]

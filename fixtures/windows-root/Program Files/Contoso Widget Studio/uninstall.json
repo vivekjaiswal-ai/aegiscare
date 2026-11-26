@@ -1,0 +1,56 @@
+{
+  "schema": "asc-uninstall-entry/1",
+  "hive": "HKLM",
+  "view": "64",
+  "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Contoso Widget Studio",
+  "values": {
+    "DisplayName": {
+      "type": "REG_SZ",
+      "data": "Contoso Widget Studio"
+    },
+    "DisplayVersion": {
+      "type": "REG_SZ",
+      "data": "4.8.2.117"
+    },
+    "Publisher": {
+      "type": "REG_SZ",
+      "data": "Contoso Ltd."
+    },
+    "InstallLocation": {
+      "type": "REG_SZ",
+      "data": "C:\\Program Files\\Contoso Widget Studio"
+    },
+    "DisplayIcon": {
+      "type": "REG_SZ",
+      "data": "C:\\Program Files\\Contoso Widget Studio\\widgetstudio.exe,0"
+    },
+    "UninstallString": {
+      "type": "REG_SZ",
+      "data": "\"C:\\Program Files\\Contoso Widget Studio\\uninstall.exe\""
+    },
+    "QuietUninstallString": {
+      "type": "REG_SZ",
+      "data": "\"C:\\Program Files\\Contoso Widget Studio\\uninstall.exe\" /S"
+    },
+    "URLInfoAbout": {
+      "type": "REG_SZ",
+      "data": "https://contoso.example.invalid/widget-studio"
+    },
+    "InstallDate": {
+      "type": "REG_SZ",
+      "data": "20260112"
+    },
+    "EstimatedSize": {
+      "type": "REG_DWORD",
+      "data": 358400
+    },
+    "NoModify": {
+      "type": "REG_DWORD",
+      "data": 1
+    },
+    "NoRepair": {
+      "type": "REG_DWORD",
+      "data": 1
+    }
+  }
+}

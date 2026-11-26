@@ -1,0 +1,201 @@
+{
+  "schema": 1,
+  "generator": "xtask 1.0.0",
+  "generated_at": "2026-11-26T22:32:37Z",
+  "product_version": "1.0.0",
+  "source_root": "builtin:xtask (original ASC-RS content; no proprietary assets)",
+  "files": [
+    {
+      "path": "Config/Common.ini",
+      "source": "builtin:xtask/Config/Common.ini",
+      "bytes": 994,
+      "sha256": "f3780e2da59d4f301f7c425e2ae7b892025873b2b7501ca8f68947d18f309359",
+      "kind": "config",
+      "read_only": false
+    },
+    {
+      "path": "Database/README.txt",
+      "source": "builtin:xtask/Database/README.txt",
+      "bytes": 387,
+      "sha256": "dcc656bd1f5c09a33e58d7ce4ee5436098f642024dbda2948ebe857290f7c7df",
+      "kind": "database-note",
+      "read_only": false
+    },
+    {
+      "path": "Language/English.lng",
+      "source": "builtin:xtask/Language/English.lng",
+      "bytes": 2244,
+      "sha256": "89fc0f08998a55a3331be0801b614cf0934853d173453b83429c958dec69b90b",
+      "kind": "language",
+      "read_only": false
+    },
+    {
+      "path": "README.md",
+      "source": "builtin:xtask/README.md",
+      "bytes": 1192,
+      "sha256": "f24f8bf6c6bf868ddb44ceaff7b08c7e7b8927dc6a52f5dc77c914d1d82f9d02",
+      "kind": "docs",
+      "read_only": false
+    },
+    {
+      "path": "Surfing Protection/Adblock/db/asc-rs-rules.txt",
+      "source": "builtin:xtask/Surfing Protection/Adblock/db/asc-rs-rules.txt",
+      "bytes": 396,
+      "sha256": "50ca5d360962b6dcb21fd16302cbb44f6fc0da13f6f0534eab78eec549401502",
+      "kind": "adblock-db",
+      "read_only": false
+    },
+    {
+      "path": "Surfing Protection/Adblock/db/asc-rs-whitelist.txt",
+      "source": "builtin:xtask/Surfing Protection/Adblock/db/asc-rs-whitelist.txt",
+      "bytes": 121,
+      "sha256": "900ab2b8ab94398083f092b33b5561800a3f241c40e1d5a5bd00aea73ca46df3",
+      "kind": "adblock-db",
+      "read_only": false
+    },
+    {
+      "path": "Surfing Protection/Adblock/js/asc-rs-inject.js",
+      "source": "builtin:xtask/Surfing Protection/Adblock/js/asc-rs-inject.js",
+      "bytes": 696,
+      "sha256": "8d7ad1b02d1a73f3d690bf41ecb751daf3c4255a5f7456a78090c3590e8a5008",
+      "kind": "adblock-js",
+      "read_only": false
+    },
+    {
+      "path": "Update/Update.ini",
+      "source": "builtin:xtask/Update/Update.ini",
+      "bytes": 838,
+      "sha256": "df11ba8266e2929a1e588d19254b8a9957d3aaa1e2e53bcbe4d95daac34edc8d",
+      "kind": "update",
+      "read_only": false
+    },
+    {
+      "path": "Update/appver-ac.ini",
+      "source": "builtin:xtask/Update/appver-ac.ini",
+      "bytes": 142,
+      "sha256": "d831e683dbce533a70ab240cb9ce2f762d5a142e332cc82b9d7ee6b06a6f37bc",
+      "kind": "update",
+      "read_only": false
+    },
+    {
+      "path": "branding/README.md",
+      "source": "resources/branding/README.md",
+      "bytes": 1562,
+      "sha256": "a24c91e03e6bf3d79dd3fb6f66a2c9136090536366f032807776dbe472d0c54f",
+      "kind": "branding",
+      "read_only": false
+    },
+    {
+      "path": "branding/aegis-1024.png",
+      "source": "resources/branding/aegis-1024.png",
+      "bytes": 220828,
+      "sha256": "4ebe727a9045df57998fa102ac8180f8c67b4cc0a5b089fa40ee15832076fd49",
+      "kind": "branding",
+      "read_only": false
+    },
+    {
+      "path": "branding/aegis-128.png",
+      "source": "resources/branding/aegis-128.png",
+      "bytes": 15711,
+      "sha256": "f1bac21a7540b3e7833593d7cb1953ef6d1db663ec34cce2e863c9275b0d2ad2",
+      "kind": "branding",
+      "read_only": false
+    },
+    {
+      "path": "branding/aegis-256.png",
+      "source": "resources/branding/aegis-256.png",
+      "bytes": 39034,
+      "sha256": "c427077b1ac801a70d807cde6a075cc5b9246efbaee7b38cc059f8aff48a2393",
+      "kind": "branding",
+      "read_only": false
+    },
+    {
+      "path": "branding/aegis-32.png",
+      "source": "resources/branding/aegis-32.png",
+      "bytes": 2332,
+      "sha256": "03bc0729043e06e77ebaf1be1c3478942aebb972cc8cdab4e7cf85ff1ce50fef",
+      "kind": "branding",
+      "read_only": false
+    },
+    {
+      "path": "branding/aegis-512.png",
+      "source": "resources/branding/aegis-512.png",
+      "bytes": 93131,
+      "sha256": "301344deddd9473724b3016b013f1380149c9da5accd5653d993136c623d0bab",
+      "kind": "branding",
+      "read_only": false
+    },
+    {
+      "path": "branding/aegis-64.png",
+      "source": "resources/branding/aegis-64.png",
+      "bytes": 6183,
+      "sha256": "b6b42534538e1b762dcd8cae3fe450ed4ac62798a9241d84df10888dc177a07f",
+      "kind": "branding",
+      "read_only": false
+    },
+    {
+      "path": "branding/aegis.ico",
+      "source": "resources/branding/aegis.ico",
+      "bytes": 138728,
+      "sha256": "01830bde135d1d33013f8a87107fdeab9a6f9194ae103762696c1535f0819b12",
+      "kind": "branding",
+      "read_only": false
+    },
+    {
+      "path": "branding/manifest.json",
+      "source": "resources/branding/manifest.json",
+      "bytes": 2131,
+      "sha256": "71b872d670780e4966d6fd9e1b821e10554ed792870cd5295fee803553a0798d",
+      "kind": "branding",
+      "read_only": false
+    },
+    {
+      "path": "rules/junk.json",
+      "source": "resources/rules/junk.json",
+      "bytes": 26943,
+      "sha256": "f1dd26f862001480dc245efbf29bad926ca4b2f473749e85eb3cd710f0851fda",
+      "kind": "rules",
+      "read_only": false
+    },
+    {
+      "path": "rules/malware_heuristics.json",
+      "source": "resources/rules/malware_heuristics.json",
+      "bytes": 13673,
+      "sha256": "76dabedbf38a3d85feaec35f7ff1c4ee7f5fda49e3206db4a2a56c6bc673c058",
+      "kind": "rules",
+      "read_only": false
+    },
+    {
+      "path": "rules/privacy.json",
+      "source": "resources/rules/privacy.json",
+      "bytes": 15296,
+      "sha256": "aebbd575f8904c24095f60b0a5ffc391a5ab7a463f7f15afd570b7c13f547c88",
+      "kind": "rules",
+      "read_only": false
+    },
+    {
+      "path": "rules/registry.json",
+      "source": "resources/rules/registry.json",
+      "bytes": 20345,
+      "sha256": "975549b9175242db7866e495790fe6b3ab27364c1de9c840f1b852849391b178",
+      "kind": "rules",
+      "read_only": false
+    },
+    {
+      "path": "rules/startup_known.json",
+      "source": "resources/rules/startup_known.json",
+      "bytes": 13560,
+      "sha256": "55a7fca2ac069375bec2d9e98a49c7b0f142ecd8336c76db11073d3416c1839c",
+      "kind": "rules",
+      "read_only": false
+    },
+    {
+      "path": "skin/README.txt",
+      "source": "builtin:xtask/skin/README.txt",
+      "bytes": 429,
+      "sha256": "95a99288d4455819ded3126dcda052bed7fdc24768a3492f940de1719454ad78",
+      "kind": "skin-note",
+      "read_only": false
+    }
+  ]
+}

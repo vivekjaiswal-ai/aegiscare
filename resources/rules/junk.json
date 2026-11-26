@@ -1,0 +1,647 @@
+{
+  "schema_version": 1,
+  "pack": "junk",
+  "title": "ASC-RS original junk-file rule pack",
+  "license": "Original content created for the ASC-RS clean-room rebuild. Not derived from IObit files, databases or binaries.",
+  "description": "Declarative junk-file locations for the Junk Files Clean module. Every rule provides Windows path templates and isolated Linux-simulation equivalents so the scanner can run in CI without touching a real profile.",
+  "path_variables": {
+    "%TEMP%": "Process temporary directory (on Linux: the ASC-RS simulation temp directory).",
+    "%WINDIR%": "Windows directory (on Linux: the simulated Windows directory).",
+    "%USERPROFILE%": "User profile directory.",
+    "%ALLUSERSPROFILE%": "Common application data directory.",
+    "%PROGRAMFILES%": "64-bit program files directory.",
+    "%PROGRAMFILES(X86)%": "32-bit program files directory.",
+    "%DATAPATH%": "Advanced SystemCare per-user data directory; also the root for Linux simulation fixtures.",
+    "%APPDATA%": "Roaming IObit data root (use %USERPROFILE%/AppData/Roaming for generic roaming paths).",
+    "%LOCALAPPDATA%": "LocalLow IObit data root (use %USERPROFILE%/AppData/Local for generic local paths)."
+  },
+  "glob_semantics": {
+    "separator": "/",
+    "single_star": "Matches within one path segment.",
+    "double_star": "Matches across path segments.",
+    "case_sensitive": false,
+    "include": "Patterns are relative to each expanded path root. An empty include list is treated as [\"*\"]. A root that names a file is matched directly.",
+    "exclude": "Applied after include matching. An excluded path is never reported or deleted.",
+    "max_depth": "Directory levels below the root to visit. 0 means the root itself only.",
+    "age_days": "Minimum file age in days before it is reported. 0 disables the age gate.",
+    "action": "FixAction-compatible name. DeleteFile removes matched files; DeleteDirectory removes the rule root after guards; EmptyRecycleBin empties the named volume bin."
+  },
+  "categories": [
+    {
+      "key": "temp",
+      "title": "Temporary Files",
+      "risk": "Low",
+      "description": "Short-lived files created by applications and Windows while running, normally discarded on exit. Old temporary files can be removed without touching documents.",
+      "rules": [
+        {
+          "id": "temp.user",
+          "windows": ["%TEMP%", "%USERPROFILE%/AppData/Local/Temp"],
+          "linux": ["%TEMP%/user", "%DATAPATH%/sim/temp/user"],
+          "include": ["*"],
+          "exclude": [".keep", "*.lock", "*.part", "*.partial"],
+          "age_days": 1,
+          "max_depth": 4,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Per-user temporary files older than one day. Locks and partial downloads are preserved so active work is not interrupted."
+        },
+        {
+          "id": "temp.windows",
+          "windows": ["%WINDIR%/Temp"],
+          "linux": ["%WINDIR%/Temp", "%DATAPATH%/sim/windows/Temp"],
+          "include": ["*"],
+          "exclude": ["*.sys", "*.drv", ".keep"],
+          "age_days": 2,
+          "max_depth": 4,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "System-wide temporary files left by installers and services. Driver packages and keep files are excluded."
+        },
+        {
+          "id": "temp.setup",
+          "windows": ["%TEMP%"],
+          "linux": ["%TEMP%/setup", "%DATAPATH%/sim/temp/setup"],
+          "include": ["is-*", "nsu*", "*.tmp", "*.tmpdir"],
+          "exclude": ["*.log", "*.dmp", "*.part"],
+          "age_days": 3,
+          "max_depth": 2,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Leftover setup extraction folders and temporary files produced by installer runtimes."
+        }
+      ]
+    },
+    {
+      "key": "browser_cache",
+      "title": "Browser Cache",
+      "risk": "Low",
+      "description": "Copies of pages, scripts, images and GPU shaders stored by browsers to speed up loading. Caches are rebuilt on demand.",
+      "rules": [
+        {
+          "id": "browser.chrome.cache",
+          "windows": ["%USERPROFILE%/AppData/Local/Google/Chrome/User Data"],
+          "linux": ["%DATAPATH%/sim/browsers/chrome/User Data"],
+          "include": ["*/Cache/*", "*/Code Cache/*", "*/GPUCache/*", "*/DawnCache/*", "*/ShaderCache/*", "*/GrShaderCache/*"],
+          "exclude": ["*/Cache/*/index-dir/*.tmp"],
+          "age_days": 2,
+          "max_depth": 7,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Chrome HTTP, code, GPU and shader caches for every local profile. Profile databases and bookmarks are untouched."
+        },
+        {
+          "id": "browser.edge.cache",
+          "windows": ["%USERPROFILE%/AppData/Local/Microsoft/Edge/User Data"],
+          "linux": ["%DATAPATH%/sim/browsers/edge/User Data"],
+          "include": ["*/Cache/*", "*/Code Cache/*", "*/GPUCache/*", "*/Service Worker/CacheStorage/*"],
+          "exclude": ["*/Cache/*/index-dir/*.tmp"],
+          "age_days": 2,
+          "max_depth": 8,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Microsoft Edge cache and service-worker response caches. Site data and credentials are not included."
+        },
+        {
+          "id": "browser.firefox.cache",
+          "windows": ["%USERPROFILE%/AppData/Roaming/Mozilla/Firefox/Profiles"],
+          "linux": ["%DATAPATH%/sim/browsers/firefox/profiles"],
+          "include": ["*/cache2/*", "*/startupCache/*", "*/shader-cache/*", "*/thumbnails/*"],
+          "exclude": ["*/cache2/*/index.tmp"],
+          "age_days": 2,
+          "max_depth": 5,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Firefox network, startup, shader and thumbnail caches. History and bookmark databases are outside these globs."
+        },
+        {
+          "id": "browser.brave.cache",
+          "windows": ["%USERPROFILE%/AppData/Local/BraveSoftware/Brave-Browser/User Data"],
+          "linux": ["%DATAPATH%/sim/browsers/brave/User Data"],
+          "include": ["*/Cache/*", "*/Code Cache/*", "*/GPUCache/*", "*/Service Worker/CacheStorage/*"],
+          "exclude": ["*/Cache/*/index-dir/*.tmp"],
+          "age_days": 2,
+          "max_depth": 8,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Brave browser cache directories, including service-worker cache storage."
+        },
+        {
+          "id": "browser.other.cache",
+          "windows": ["%USERPROFILE%/AppData/Local/Vivaldi/User Data", "%USERPROFILE%/AppData/Roaming/Opera Software/Opera Stable"],
+          "linux": ["%DATAPATH%/sim/browsers/vivaldi/User Data", "%DATAPATH%/sim/browsers/opera/Opera Stable"],
+          "include": ["Cache/*", "Code Cache/*", "GPUCache/*", "*/Cache/*", "*/Code Cache/*"],
+          "exclude": ["*.log"],
+          "age_days": 2,
+          "max_depth": 5,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Cache trees for Vivaldi and Opera, which store the profile root at different depths."
+        }
+      ]
+    },
+    {
+      "key": "windows_update",
+      "title": "Windows Update Cache",
+      "risk": "Low",
+      "description": "Downloaded update packages and staging data that Windows has already applied or no longer needs.",
+      "rules": [
+        {
+          "id": "windows_update.download",
+          "windows": ["%WINDIR%/SoftwareDistribution/Download", "%WINDIR%/SoftwareDistribution/PostRebootEventCache.V2"],
+          "linux": ["%WINDIR%/SoftwareDistribution/Download", "%DATAPATH%/sim/windows/SoftwareDistribution/Download"],
+          "include": ["*"],
+          "exclude": [".keep", "*.mum", "*.cat"],
+          "age_days": 7,
+          "max_depth": 4,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Applied update payloads in the SoftwareDistribution download cache. Catalog manifests that may still be referenced are excluded."
+        }
+      ]
+    },
+    {
+      "key": "logs",
+      "title": "Log Files",
+      "risk": "Info",
+      "description": "Diagnostic text and tracing files written by Windows, setup programs and applications.",
+      "rules": [
+        {
+          "id": "logs.windows",
+          "windows": ["%WINDIR%/Logs", "%WINDIR%/Panther", "%WINDIR%/System32/LogFiles"],
+          "linux": ["%WINDIR%/Logs", "%WINDIR%/Panther", "%DATAPATH%/sim/windows/Logs"],
+          "include": ["*.log", "*.etl", "*.txt"],
+          "exclude": ["*.evtx", "*.xml", "*.wer", "*.mdmp"],
+          "age_days": 7,
+          "max_depth": 4,
+          "risk": "Info",
+          "action": "DeleteFile",
+          "description": "Windows setup, servicing and component logs. Event log databases and XML manifests are preserved."
+        },
+        {
+          "id": "logs.application",
+          "windows": ["%DATAPATH%/Logs", "%USERPROFILE%/AppData/Local/IObit/Advanced SystemCare/logs"],
+          "linux": ["%DATAPATH%/logs", "%DATAPATH%/sim/app-logs"],
+          "include": ["*.log", "*.txt"],
+          "exclude": ["*history*", "*.db", "*.dat"],
+          "age_days": 14,
+          "max_depth": 2,
+          "risk": "Info",
+          "action": "DeleteFile",
+          "description": "Rotated application logs. History files, databases and scan caches are excluded."
+        },
+        {
+          "id": "logs.installer",
+          "windows": ["%TEMP%"],
+          "linux": ["%TEMP%/installer-logs", "%DATAPATH%/sim/temp/installer-logs"],
+          "include": ["MSI*.log", "dd_*.log", "setup*.log", "install*.log"],
+          "exclude": ["*.dmp"],
+          "age_days": 3,
+          "max_depth": 1,
+          "risk": "Info",
+          "action": "DeleteFile",
+          "description": "Installer and MSI verbose logs in the temporary directory."
+        }
+      ]
+    },
+    {
+      "key": "dumps",
+      "title": "Crash Dumps",
+      "risk": "Low",
+      "description": "Memory images written after an application or kernel fault. They are useful for debugging but not needed for normal operation.",
+      "rules": [
+        {
+          "id": "dumps.user",
+          "windows": ["%USERPROFILE%/AppData/Local/CrashDumps"],
+          "linux": ["%DATAPATH%/sim/crashdumps"],
+          "include": ["*.dmp", "*.mdmp"],
+          "exclude": ["*.txt", "*.json"],
+          "age_days": 3,
+          "max_depth": 2,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Per-user application crash dumps."
+        },
+        {
+          "id": "dumps.kernel",
+          "windows": ["%WINDIR%/Minidump", "%WINDIR%/LiveKernelReports"],
+          "linux": ["%WINDIR%/Minidump", "%DATAPATH%/sim/windows/Minidump"],
+          "include": ["*.dmp", "*.mdmp"],
+          "exclude": ["*.xml"],
+          "age_days": 7,
+          "max_depth": 3,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Kernel minidumps and live-kernel reports kept for bug analysis."
+        },
+        {
+          "id": "dumps.memory",
+          "windows": ["%WINDIR%"],
+          "linux": ["%WINDIR%/MEMORY.DMP", "%DATAPATH%/sim/windows/MEMORY.DMP"],
+          "include": ["MEMORY.DMP", "memory.dmp"],
+          "exclude": [],
+          "age_days": 7,
+          "max_depth": 0,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "The full kernel memory dump written to the Windows directory after a crash."
+        }
+      ]
+    },
+    {
+      "key": "thumbnails",
+      "title": "Thumbnail Cache",
+      "risk": "Info",
+      "description": "Explorer's cached preview images, regenerated when a folder is opened.",
+      "rules": [
+        {
+          "id": "thumbnails.explorer",
+          "windows": ["%USERPROFILE%/AppData/Local/Microsoft/Windows/Explorer"],
+          "linux": ["%DATAPATH%/sim/explorer"],
+          "include": ["thumbcache_*.db", "iconcache_*.db"],
+          "exclude": ["*.tmp"],
+          "age_days": 7,
+          "max_depth": 1,
+          "risk": "Info",
+          "action": "DeleteFile",
+          "description": "Explorer thumbnail and icon cache databases. They are rebuilt automatically."
+        }
+      ]
+    },
+    {
+      "key": "prefetch",
+      "title": "Prefetch Data",
+      "risk": "Info",
+      "description": "Launch traces Windows uses to tune application startup. Windows rebuilds them over time.",
+      "rules": [
+        {
+          "id": "prefetch.system",
+          "windows": ["%WINDIR%/Prefetch"],
+          "linux": ["%WINDIR%/Prefetch", "%DATAPATH%/sim/windows/Prefetch"],
+          "include": ["*.pf"],
+          "exclude": ["*.db", "*.ini", "ReadyBoot"],
+          "age_days": 14,
+          "max_depth": 1,
+          "risk": "Info",
+          "action": "DeleteFile",
+          "description": "Stale application prefetch traces. Layout and ReadyBoot data used by the boot planner are excluded."
+        }
+      ]
+    },
+    {
+      "key": "recycle_bin",
+      "title": "Recycle Bin",
+      "risk": "Medium",
+      "description": "Deleted items still held by the recycle bin on each volume. Emptying is permanent from the user's point of view.",
+      "rules": [
+        {
+          "id": "recycle_bin.system",
+          "windows": ["C:/$Recycle.Bin", "D:/$Recycle.Bin"],
+          "linux": ["%DATAPATH%/sim/recycle-bin/system", "%TEMP%/recycle-bin/system"],
+          "include": ["*"],
+          "exclude": [".gitkeep"],
+          "age_days": 0,
+          "max_depth": 2,
+          "risk": "Medium",
+          "action": "EmptyRecycleBin",
+          "description": "System recycle bins for the first two fixed volumes. The fix action empties the bin through the platform API rather than deleting metadata files directly."
+        },
+        {
+          "id": "recycle_bin.user",
+          "windows": ["%USERPROFILE%/$Recycle.Bin"],
+          "linux": ["%DATAPATH%/sim/recycle-bin/user"],
+          "include": ["*"],
+          "exclude": [".gitkeep"],
+          "age_days": 0,
+          "max_depth": 2,
+          "risk": "Medium",
+          "action": "EmptyRecycleBin",
+          "description": "Per-user v2 recycle-bin directory used when a profile has its own bin namespace."
+        }
+      ]
+    },
+    {
+      "key": "store_cache",
+      "title": "Microsoft Store Cache",
+      "risk": "Low",
+      "description": "Local caches maintained by the Microsoft Store client and packaged applications.",
+      "rules": [
+        {
+          "id": "store_cache.local",
+          "windows": ["%USERPROFILE%/AppData/Local/Packages/Microsoft.WindowsStore_8wekyb3d8bbwe/LocalCache", "%USERPROFILE%/AppData/Local/Packages/Microsoft.WindowsStore_8wekyb3d8bbwe/TempState"],
+          "linux": ["%DATAPATH%/sim/store/LocalCache", "%DATAPATH%/sim/store/TempState"],
+          "include": ["*"],
+          "exclude": ["*.key", "*.json", "*.xml"],
+          "age_days": 14,
+          "max_depth": 3,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Store client local cache and temporary state. Licensing and configuration files are preserved."
+        },
+        {
+          "id": "store_cache.client",
+          "windows": ["%USERPROFILE%/AppData/Local/Microsoft/Windows Store"],
+          "linux": ["%DATAPATH%/sim/store/client"],
+          "include": ["Cache/*", "Logs/*"],
+          "exclude": ["*.evtx", "*.xml"],
+          "age_days": 14,
+          "max_depth": 3,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Legacy Microsoft Store client cache and logs."
+        }
+      ]
+    },
+    {
+      "key": "delivery_optimization",
+      "title": "Delivery Optimization Files",
+      "risk": "Low",
+      "description": "Peer-to-peer update payload cache used by Delivery Optimization.",
+      "rules": [
+        {
+          "id": "delivery_optimization.cache",
+          "windows": ["%WINDIR%/SoftwareDistribution/DeliveryOptimization", "%ALLUSERSPROFILE%/Microsoft/Network/SDownloader"],
+          "linux": ["%WINDIR%/SoftwareDistribution/DeliveryOptimization", "%DATAPATH%/sim/windows/DeliveryOptimization"],
+          "include": ["*"],
+          "exclude": ["*.json", "*.db"],
+          "age_days": 7,
+          "max_depth": 3,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Cached update chunks and downloader staging files. Configuration and state databases are excluded."
+        }
+      ]
+    },
+    {
+      "key": "installers",
+      "title": "Old Installers",
+      "risk": "Medium",
+      "description": "Setup packages downloaded to temp or Downloads that are old enough to be considered leftovers.",
+      "rules": [
+        {
+          "id": "installers.temp",
+          "windows": ["%TEMP%"],
+          "linux": ["%TEMP%/installers", "%DATAPATH%/sim/temp/installers"],
+          "include": ["*.msi", "*.msp", "*.exe"],
+          "exclude": ["*.tmp", "*.partial"],
+          "age_days": 30,
+          "max_depth": 2,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Installer payloads left in the temporary directory for more than 30 days."
+        },
+        {
+          "id": "installers.downloads",
+          "windows": ["%USERPROFILE%/Downloads"],
+          "linux": ["%USERPROFILE%/Downloads", "%DATAPATH%/sim/downloads"],
+          "include": ["*.msi", "*.msp", "*.exe"],
+          "exclude": ["*.iso", "*.zip", "*.7z", "*.rar"],
+          "age_days": 30,
+          "max_depth": 1,
+          "risk": "Medium",
+          "action": "DeleteFile",
+          "description": "Old setup packages in Downloads. Reported as medium risk because the user may still want the installer; archives are not touched."
+        }
+      ]
+    },
+    {
+      "key": "recent",
+      "title": "Recent Documents",
+      "risk": "Low",
+      "description": "Shortcuts and jump-list metadata for recently opened documents.",
+      "rules": [
+        {
+          "id": "recent.shortcuts",
+          "windows": ["%USERPROFILE%/AppData/Roaming/Microsoft/Windows/Recent"],
+          "linux": ["%DATAPATH%/sim/recent"],
+          "include": ["*.lnk", "*.url"],
+          "exclude": ["*.automaticDestinations-ms", "*.customDestinations-ms"],
+          "age_days": 14,
+          "max_depth": 2,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Recent-document shortcuts older than 14 days. Jump-list databases are handled by their own rule."
+        },
+        {
+          "id": "recent.jumplists",
+          "windows": ["%USERPROFILE%/AppData/Roaming/Microsoft/Windows/Recent/AutomaticDestinations", "%USERPROFILE%/AppData/Roaming/Microsoft/Windows/Recent/CustomDestinations"],
+          "linux": ["%DATAPATH%/sim/recent/automatic", "%DATAPATH%/sim/recent/custom"],
+          "include": ["*.automaticDestinations-ms", "*.customDestinations-ms"],
+          "exclude": [],
+          "age_days": 14,
+          "max_depth": 1,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Jump-list databases for pinned and recent applications."
+        }
+      ]
+    },
+    {
+      "key": "font_cache",
+      "title": "Font Cache",
+      "risk": "Info",
+      "description": "Font metadata caches rebuilt automatically by the font service.",
+      "rules": [
+        {
+          "id": "font_cache.system",
+          "windows": ["%WINDIR%/ServiceProfiles/LocalService/AppData/Local/FontCache", "%USERPROFILE%/AppData/Local/FontCache"],
+          "linux": ["%DATAPATH%/sim/fontcache", "%WINDIR%/FontCache"],
+          "include": ["*.dat"],
+          "exclude": ["*.fon", "*.ttf", "*.otf"],
+          "age_days": 7,
+          "max_depth": 2,
+          "risk": "Info",
+          "action": "DeleteFile",
+          "description": "Font cache databases rebuilt by Windows. Installed font files are excluded."
+        }
+      ]
+    },
+    {
+      "key": "old_windows",
+      "title": "Previous Windows Installation",
+      "risk": "Medium",
+      "description": "A previous Windows installation kept for rollback. Removing it ends the option to roll back to the earlier build.",
+      "rules": [
+        {
+          "id": "old_windows.root",
+          "windows": ["C:/Windows.old", "%WINDIR%/../Windows.old"],
+          "linux": ["%DATAPATH%/sim/Windows.old", "%WINDIR%/../Windows.old"],
+          "include": ["*"],
+          "exclude": ["Users/*/Documents/*", "Users/*/Desktop/*", "Users/*/Pictures/*"],
+          "age_days": 30,
+          "max_depth": 8,
+          "risk": "Medium",
+          "action": "DeleteDirectory",
+          "description": "A Windows.old tree that is at least 30 days old. User document, desktop and picture paths are excluded as a safety guard even for whole-directory removal."
+        }
+      ]
+    },
+    {
+      "key": "developer_cache",
+      "title": "Developer Caches",
+      "risk": "Low",
+      "description": "Build tool, compiler and package registry caches that are rebuilt automatically on demand.",
+      "rules": [
+        {
+          "id": "developer.cargo.cache",
+          "windows": ["%USERPROFILE%/.cargo/registry/cache"],
+          "linux": ["%USERPROFILE%/.cargo/registry/cache", "%DATAPATH%/sim/dev/cargo/cache"],
+          "include": ["*.crate"],
+          "exclude": ["*.lock"],
+          "age_days": 7,
+          "max_depth": 3,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Downloaded Cargo crate archives in the local registry cache."
+        },
+        {
+          "id": "developer.js.cache",
+          "windows": ["%USERPROFILE%/AppData/Local/npm-cache", "%USERPROFILE%/AppData/Local/pnpm-store", "%USERPROFILE%/AppData/Local/Yarn/Cache"],
+          "linux": ["%DATAPATH%/sim/dev/npm-cache", "%DATAPATH%/sim/dev/pnpm-cache", "%DATAPATH%/sim/dev/yarn-cache"],
+          "include": ["*"],
+          "exclude": ["*.lock", ".keep"],
+          "age_days": 7,
+          "max_depth": 5,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Node.js package manager caches (npm, pnpm, yarn)."
+        },
+        {
+          "id": "developer.python.cache",
+          "windows": ["%USERPROFILE%/AppData/Local/pip/Cache", "%USERPROFILE%/AppData/Local/uv/cache"],
+          "linux": ["%DATAPATH%/sim/dev/pip-cache", "%DATAPATH%/sim/dev/uv-cache"],
+          "include": ["*"],
+          "exclude": ["*.lock"],
+          "age_days": 7,
+          "max_depth": 5,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Python pip and uv download/wheel caches."
+        },
+        {
+          "id": "developer.jvm_go.cache",
+          "windows": ["%USERPROFILE%/.gradle/caches", "%USERPROFILE%/AppData/Local/go-build"],
+          "linux": ["%DATAPATH%/sim/dev/gradle-caches", "%DATAPATH%/sim/dev/go-build"],
+          "include": ["*"],
+          "exclude": ["*.lock"],
+          "age_days": 7,
+          "max_depth": 5,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Gradle and Go compiler build caches."
+        },
+        {
+          "id": "developer.pycache",
+          "windows": ["%TEMP%/__pycache__"],
+          "linux": ["%DATAPATH%/sim/dev/__pycache__"],
+          "include": ["*.pyc", "*.pyo"],
+          "exclude": [],
+          "age_days": 0,
+          "max_depth": 4,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Compiled Python bytecode files under __pycache__."
+        }
+      ]
+    },
+    {
+      "key": "package_manager_cache",
+      "title": "Package Manager Caches",
+      "risk": "Low",
+      "description": "Cached OS package archives downloaded by apt, dnf, pacman, zypper, apk or Homebrew.",
+      "rules": [
+        {
+          "id": "pkg.archives",
+          "windows": ["%ALLUSERSPROFILE%/Package Cache"],
+          "linux": ["%DATAPATH%/sim/var/cache/apt/archives", "%DATAPATH%/sim/var/cache/dnf"],
+          "include": ["*.deb", "*.rpm", "*.pkg.tar.*", "*.apk", "*.msi", "*.cab"],
+          "exclude": ["*.lock", "lock"],
+          "age_days": 7,
+          "max_depth": 4,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Downloaded package archives cached after installation."
+        }
+      ]
+    },
+    {
+      "key": "container_cache",
+      "title": "Container & Image Caches",
+      "risk": "Medium",
+      "description": "Temporary build/staging artifacts from Docker, Podman and containerd.",
+      "rules": [
+        {
+          "id": "container.tmp",
+          "windows": ["%ALLUSERSPROFILE%/Docker/tmp"],
+          "linux": ["%DATAPATH%/sim/var/lib/docker/tmp", "%DATAPATH%/sim/containers/tmp"],
+          "include": ["*"],
+          "exclude": ["*.sock", "*.lock"],
+          "age_days": 3,
+          "max_depth": 3,
+          "risk": "Medium",
+          "action": "DeleteFile",
+          "description": "Temporary container layer extraction and staging artifacts."
+        }
+      ]
+    },
+    {
+      "key": "system_journal",
+      "title": "System Journals",
+      "risk": "Low",
+      "description": "Archived systemd journal segments and rotated system logs.",
+      "rules": [
+        {
+          "id": "journal.archived",
+          "windows": ["%WINDIR%/Logs/Journal"],
+          "linux": ["%DATAPATH%/sim/var/log/journal"],
+          "include": ["*@*.journal", "*.journal~", "*.gz", "*.old"],
+          "exclude": ["system.journal", "user-*.journal"],
+          "age_days": 7,
+          "max_depth": 2,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Archived journal files that are no longer actively written."
+        }
+      ]
+    },
+    {
+      "key": "shader_cache",
+      "title": "GPU Shader Caches",
+      "risk": "Info",
+      "description": "Compiled GPU shader binaries cached by DirectX, NVIDIA, AMD or Mesa.",
+      "rules": [
+        {
+          "id": "shader.gpu",
+          "windows": ["%USERPROFILE%/AppData/Local/D3DSCache", "%USERPROFILE%/AppData/Local/NVIDIA/DXCache", "%USERPROFILE%/AppData/Local/AMD/DxCache"],
+          "linux": ["%DATAPATH%/sim/shader_cache"],
+          "include": ["*"],
+          "exclude": ["*.lock"],
+          "age_days": 7,
+          "max_depth": 4,
+          "risk": "Info",
+          "action": "DeleteFile",
+          "description": "DirectX, NVIDIA, AMD and Mesa compiled shader caches."
+        }
+      ]
+    },
+    {
+      "key": "core_dump",
+      "title": "Core Dumps",
+      "risk": "Low",
+      "description": "Crash core dumps stored by systemd-coredump or crash handlers.",
+      "rules": [
+        {
+          "id": "coredump.archive",
+          "windows": ["%USERPROFILE%/AppData/Local/CoreDumps"],
+          "linux": ["%DATAPATH%/sim/var/lib/systemd/coredump"],
+          "include": ["core.*", "*.core", "*.crash", "*.dmp"],
+          "exclude": [],
+          "age_days": 3,
+          "max_depth": 2,
+          "risk": "Low",
+          "action": "DeleteFile",
+          "description": "Application and service core dump files."
+        }
+      ]
+    }
+  ]
+}

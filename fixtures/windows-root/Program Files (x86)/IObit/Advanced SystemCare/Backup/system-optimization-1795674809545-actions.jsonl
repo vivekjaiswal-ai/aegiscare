@@ -1,0 +1,5 @@
+{"timestamp":"2026-11-26T06:33:29.545548434Z","module":"SystemOptimization","action":"power.set","target":"PowerPlan","old_value":"381b4222-f694-41f0-9685-ff5bb260df2e","new_value":"8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c","applied":true,"simulated":true,"dry_run":false,"error":null}
+{"timestamp":"2026-11-26T06:33:29.545553984Z","module":"SystemOptimization","action":"registry.set","target":"VisualFXSetting","old_value":"3","new_value":"2","applied":true,"simulated":true,"dry_run":false,"error":null}
+{"timestamp":"2026-11-26T06:33:29.545556558Z","module":"SystemOptimization","action":"registry.set","target":"StartupDelayInMSec","old_value":"400","new_value":"0","applied":true,"simulated":true,"dry_run":false,"error":null}
+{"timestamp":"2026-11-26T06:33:29.545559263Z","module":"SystemOptimization","action":"registry.set","target":"EnablePrefetcher","old_value":"0","new_value":"3","applied":true,"simulated":true,"dry_run":false,"error":null}
+{"timestamp":"2026-11-26T06:33:29.545561859Z","module":"SystemOptimization","action":"registry.set","target":"EnableSuperfetch","old_value":"0","new_value":"3","applied":true,"simulated":true,"dry_run":false,"error":null}

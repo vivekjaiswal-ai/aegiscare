@@ -1,0 +1,11 @@
+! Title: ASC-RS original starter rules
+! Homepage: https://example.invalid/asc-rs
+! These rules were authored for the clean-room rebuild. They deliberately use
+! reserved example.invalid host names so they are safe to ship and test.
+||ads.example.invalid^
+||analytics.example.invalid^
+||tracker.example.invalid^
+/ads/banner_$image
+/analytics/collect$script
+##.asc-rs-sponsored
+##[data-asc-rs-ad]

@@ -1,0 +1,27 @@
+[package]
+name = "asc-app"
+description = "Unified application facade, scan composition root, safety policy and Rescue Manager for AegisCare"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+asc-core.workspace = true
+asc-db.workspace = true
+asc-scan.workspace = true
+asc-clean.workspace = true
+asc-registry.workspace = true
+asc-privacy.workspace = true
+asc-startup.workspace = true
+asc-optimize.workspace = true
+asc-monitor.workspace = true
+asc-updater.workspace = true
+asc-surfing.workspace = true
+asc-process.workspace = true
+asc-vault.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

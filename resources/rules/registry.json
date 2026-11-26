@@ -1,0 +1,482 @@
+{
+  "schema_version": 1,
+  "pack": "registry",
+  "title": "ASC-RS original registry-consistency rule pack",
+  "license": "Original content created for the ASC-RS clean-room rebuild. Not derived from IObit files, databases or binaries.",
+  "description": "Declarative registry checks for the Registry Fix module. Each rule names a key template, how placeholder subkeys are enumerated, which value to inspect, a value filter, a risk and a reversible fix action.",
+  "conventions": {
+    "key_separator": "/",
+    "key_separator_note": "Loaders must normalise '/' to the platform registry separator ('\\' on Windows) before calling the registry API.",
+    "default_value": "(Default)",
+    "all_values": "*",
+    "value_filters": {
+      "missing_file": "The path extracted from the value or key does not exist on disk.",
+      "empty": "The value is missing, or is an empty or whitespace-only string.",
+      "invalid_path": "The extracted path is syntactically invalid, is relative where an absolute path is required, or contains a non-existent parent."
+    },
+    "path_sources": {
+      "value": "Use the full value string as the path.",
+      "value_first_token": "Split on comma or whitespace and use the first token (for example DisplayIcon 'C:/app/app.exe,0').",
+      "command_first_token": "Parse a command line and use argv[0], including quoted paths.",
+      "value_name": "Use the registry value name as the path (SharedDLLs, Installer/Folders).",
+      "value_name_strip_suffix": "Use the value name with value_name_suffix removed (MUI cache).",
+      "key_name": "Use the final path segment of the key as a file name (Applications/{exe})."
+    },
+    "fix_actions": [
+      "DeleteRegistryKey",
+      "DeleteRegistryValue",
+      "SetRegistryValue",
+      "DisableStartupItem"
+    ]
+  },
+  "categories": [
+    {
+      "key": "invalid_file_association",
+      "title": "Invalid File Associations",
+      "risk": "Low",
+      "description": "File-extension handlers whose command points at a missing executable or whose user choice is empty.",
+      "rules": [
+        {
+          "id": "association.open-command-missing",
+          "key_template": "HKCR/{ext}/shell/open/command",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKCR",
+            "placeholder": "{ext}",
+            "depth": 1,
+            "select": "dot_extension"
+          },
+          "value_name": "(Default)",
+          "value_filter": "missing_file",
+          "path_source": "command_first_token",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryKey",
+          "description": "An extension's open command refers to an executable that no longer exists. The handler key is removed rather than rewriting the association."
+        },
+        {
+          "id": "association.user-choice-empty",
+          "key_template": "HKCU/Software/Microsoft/Windows/CurrentVersion/Explorer/FileExts/{ext}/UserChoice",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKCU/Software/Microsoft/Windows/CurrentVersion/Explorer/FileExts",
+            "placeholder": "{ext}",
+            "depth": 1,
+            "select": "dot_extension"
+          },
+          "value_name": "ProgId",
+          "value_filter": "empty",
+          "path_source": "value",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryValue",
+          "description": "A per-user file association exists without a program identifier. Removing the empty choice lets Windows rebuild the association."
+        },
+        {
+          "id": "association.application-command-missing",
+          "key_template": "HKCR/Applications/{exe}/shell/open/command",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKCR/Applications",
+            "placeholder": "{exe}",
+            "depth": 1,
+            "select": "exe_subkey"
+          },
+          "value_name": "(Default)",
+          "value_filter": "missing_file",
+          "path_source": "command_first_token",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryKey",
+          "description": "An Applications command registration points to a missing program. The stale registration is removed."
+        }
+      ]
+    },
+    {
+      "key": "missing_shared_dll",
+      "title": "Missing Shared DLLs",
+      "risk": "Low",
+      "description": "Shared-DLL reference counts and COM in-process servers whose backing file is gone.",
+      "rules": [
+        {
+          "id": "shared_dll.64.missing",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/SharedDLLs",
+          "enumerate": null,
+          "value_name": "*",
+          "value_filter": "missing_file",
+          "path_source": "value_name",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryValue",
+          "description": "A 64-bit SharedDLLs entry names a DLL that is no longer installed. The orphaned reference count is removed."
+        },
+        {
+          "id": "shared_dll.32.missing",
+          "key_template": "HKLM/SOFTWARE/WOW6432Node/Microsoft/Windows/CurrentVersion/SharedDLLs",
+          "enumerate": null,
+          "value_name": "*",
+          "value_filter": "missing_file",
+          "path_source": "value_name",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryValue",
+          "description": "A 32-bit SharedDLLs entry names a DLL that is no longer installed on a 64-bit system."
+        },
+        {
+          "id": "shared_dll.com-inproc-missing",
+          "key_template": "HKCR/CLSID/{clsid}/InprocServer32",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKCR/CLSID",
+            "placeholder": "{clsid}",
+            "depth": 1,
+            "select": "guid_subkey"
+          },
+          "value_name": "(Default)",
+          "value_filter": "missing_file",
+          "path_source": "value",
+          "risk": "Medium",
+          "fix_action": "DeleteRegistryKey",
+          "description": "A COM in-process server points to a missing DLL. The rule only repairs the registration; it does not touch the CLSID reference count."
+        }
+      ]
+    },
+    {
+      "key": "invalid_startup",
+      "title": "Invalid Startup Entries",
+      "risk": "Medium",
+      "description": "Run, RunOnce and Winlogon startup values that reference missing or malformed programs.",
+      "rules": [
+        {
+          "id": "startup.hkcu.run-missing",
+          "key_template": "HKCU/Software/Microsoft/Windows/CurrentVersion/Run",
+          "enumerate": null,
+          "value_name": "*",
+          "value_filter": "missing_file",
+          "path_source": "command_first_token",
+          "risk": "Medium",
+          "fix_action": "DisableStartupItem",
+          "description": "A per-user Run value points to a missing executable. The item is disabled in the startup manager and can be re-enabled."
+        },
+        {
+          "id": "startup.hklm.run-missing",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Run",
+          "enumerate": null,
+          "value_name": "*",
+          "value_filter": "missing_file",
+          "path_source": "command_first_token",
+          "risk": "Medium",
+          "fix_action": "DisableStartupItem",
+          "description": "A machine-wide Run value points to a missing executable. Disabling is reversible."
+        },
+        {
+          "id": "startup.hkcu.runonce-missing",
+          "key_template": "HKCU/Software/Microsoft/Windows/CurrentVersion/RunOnce",
+          "enumerate": null,
+          "value_name": "*",
+          "value_filter": "missing_file",
+          "path_source": "command_first_token",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryValue",
+          "description": "A one-shot RunOnce entry points to a missing executable and can never complete; the stale value is removed."
+        },
+        {
+          "id": "startup.winlogon.userinit-invalid",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows NT/CurrentVersion/Winlogon",
+          "enumerate": null,
+          "value_name": "Userinit",
+          "value_filter": "invalid_path",
+          "path_source": "command_first_token",
+          "risk": "High",
+          "fix_action": "SetRegistryValue",
+          "fix_value": "%WINDIR%/System32/userinit.exe,",
+          "description": "The Winlogon Userinit value is malformed or points outside a valid system path. Restoring the platform default is safer than deleting the value."
+        }
+      ]
+    },
+    {
+      "key": "invalid_uninstall",
+      "title": "Invalid Uninstall Entries",
+      "risk": "Medium",
+      "description": "Uninstall registrations whose uninstall command, install location or display icon no longer resolves.",
+      "rules": [
+        {
+          "id": "uninstall.display-icon-missing",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Uninstall/{product}",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Uninstall",
+            "placeholder": "{product}",
+            "depth": 1,
+            "select": "any_subkey"
+          },
+          "value_name": "DisplayIcon",
+          "value_filter": "missing_file",
+          "path_source": "icon_path",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryValue",
+          "description": "The DisplayIcon path for an installed product is missing. Only the icon value is removed; the uninstall entry remains usable."
+        },
+        {
+          "id": "uninstall.command-missing",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Uninstall/{product}",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Uninstall",
+            "placeholder": "{product}",
+            "depth": 1,
+            "select": "any_subkey"
+          },
+          "value_name": "UninstallString",
+          "value_filter": "missing_file",
+          "path_source": "command_first_token",
+          "risk": "Medium",
+          "fix_action": "DeleteRegistryKey",
+          "description": "An uninstall command references a missing uninstaller. The whole orphaned entry is removed after a .reg backup."
+        },
+        {
+          "id": "uninstall.location-invalid",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Uninstall/{product}",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Uninstall",
+            "placeholder": "{product}",
+            "depth": 1,
+            "select": "any_subkey"
+          },
+          "value_name": "InstallLocation",
+          "value_filter": "invalid_path",
+          "path_source": "value",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryValue",
+          "description": "An install-location value is relative or malformed. The value is removed while keeping the application registration."
+        },
+        {
+          "id": "uninstall.wow64-command-missing",
+          "key_template": "HKLM/SOFTWARE/WOW6432Node/Microsoft/Windows/CurrentVersion/Uninstall/{product}",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKLM/SOFTWARE/WOW6432Node/Microsoft/Windows/CurrentVersion/Uninstall",
+            "placeholder": "{product}",
+            "depth": 1,
+            "select": "any_subkey"
+          },
+          "value_name": "UninstallString",
+          "value_filter": "missing_file",
+          "path_source": "command_first_token",
+          "risk": "Medium",
+          "fix_action": "DeleteRegistryKey",
+          "description": "A 32-bit uninstall registration on a 64-bit system references a missing uninstaller."
+        }
+      ]
+    },
+    {
+      "key": "app_paths",
+      "title": "App Paths",
+      "risk": "Low",
+      "description": "App Paths registrations used by Run dialogs and shell execution whose executable or search path is invalid.",
+      "rules": [
+        {
+          "id": "app_paths.executable-missing",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/App Paths/{exe}",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/App Paths",
+            "placeholder": "{exe}",
+            "depth": 1,
+            "select": "exe_subkey"
+          },
+          "value_name": "(Default)",
+          "value_filter": "missing_file",
+          "path_source": "value",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryKey",
+          "description": "An App Paths registration points to a missing executable. The key is removed."
+        },
+        {
+          "id": "app_paths.search-path-invalid",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/App Paths/{exe}",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/App Paths",
+            "placeholder": "{exe}",
+            "depth": 1,
+            "select": "exe_subkey"
+          },
+          "value_name": "Path",
+          "value_filter": "invalid_path",
+          "path_source": "value_first_token",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryValue",
+          "description": "The optional App Paths search directory is malformed. The value is removed, leaving the executable registration intact."
+        }
+      ]
+    },
+    {
+      "key": "orphan_com",
+      "title": "Orphan CLSID and TypeLib Registrations",
+      "risk": "Medium",
+      "description": "COM class, interface and type-library registrations whose backing module is missing or whose reference is empty.",
+      "rules": [
+        {
+          "id": "com.clsid-inproc-missing",
+          "key_template": "HKCR/CLSID/{clsid}/InprocServer32",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKCR/CLSID",
+            "placeholder": "{clsid}",
+            "depth": 1,
+            "select": "guid_subkey"
+          },
+          "value_name": "(Default)",
+          "value_filter": "missing_file",
+          "path_source": "value",
+          "risk": "Medium",
+          "fix_action": "DeleteRegistryKey",
+          "requires": ["clsid_not_referenced"],
+          "description": "An in-process COM server DLL is missing and no installed component references the CLSID. The orphan registration is removed after backup."
+        },
+        {
+          "id": "com.typelib-win32-missing",
+          "key_template": "HKCR/TypeLib/{guid}/{version}/win32",
+          "enumerate": {
+            "kind": "nested_subkeys",
+            "root": "HKCR/TypeLib",
+            "placeholders": ["{guid}", "{version}"],
+            "depth": 2,
+            "select": "any"
+          },
+          "value_name": "(Default)",
+          "value_filter": "missing_file",
+          "path_source": "value",
+          "risk": "Medium",
+          "fix_action": "DeleteRegistryKey",
+          "requires": ["typelib_not_referenced"],
+          "description": "A type-library win32 registration points to a missing module and is not referenced by an installed component."
+        },
+        {
+          "id": "com.interface-proxystub-empty",
+          "key_template": "HKLM/SOFTWARE/Classes/Interface/{iid}/ProxyStubClsid32",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKLM/SOFTWARE/Classes/Interface",
+            "placeholder": "{iid}",
+            "depth": 1,
+            "select": "guid_subkey"
+          },
+          "value_name": "(Default)",
+          "value_filter": "empty",
+          "path_source": "value",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryKey",
+          "description": "An interface registration has an empty proxy-stub CLSID. The unusable proxy-stub key is removed."
+        }
+      ]
+    },
+    {
+      "key": "installer_folders",
+      "title": "Installer Folders",
+      "risk": "Low",
+      "description": "Windows Installer folder and source-list records that reference deleted staging directories.",
+      "rules": [
+        {
+          "id": "installer.folder-missing",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Installer/Folders",
+          "enumerate": null,
+          "value_name": "*",
+          "value_filter": "missing_file",
+          "path_source": "value_name",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryValue",
+          "description": "An Installer/Folders value names a staging folder that no longer exists."
+        },
+        {
+          "id": "installer.source-list-invalid",
+          "key_template": "HKLM/SOFTWARE/Classes/Installer/Products/{product}/SourceList",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKLM/SOFTWARE/Classes/Installer/Products",
+            "placeholder": "{product}",
+            "depth": 1,
+            "select": "any_subkey"
+          },
+          "value_name": "LastUsedSource",
+          "value_filter": "invalid_path",
+          "path_source": "value",
+          "risk": "Low",
+          "fix_action": "DeleteRegistryValue",
+          "description": "The last-used installer source is malformed or no longer reachable. Removing it lets Windows Installer prompt for a source."
+        }
+      ]
+    },
+    {
+      "key": "mui_cache",
+      "title": "MUI Cache",
+      "risk": "Info",
+      "description": "Shell MUI cache entries for applications that have been removed or relocated.",
+      "rules": [
+        {
+          "id": "mui.friendly-name-missing",
+          "key_template": "HKCU/Software/Classes/Local Settings/Software/Microsoft/Windows/Shell/MuiCache",
+          "enumerate": null,
+          "value_name": "*",
+          "value_name_suffix": ".FriendlyAppName",
+          "value_filter": "missing_file",
+          "path_source": "value_name_strip_suffix",
+          "risk": "Info",
+          "fix_action": "DeleteRegistryValue",
+          "description": "A cached friendly application name belongs to an executable that no longer exists."
+        },
+        {
+          "id": "mui.company-missing",
+          "key_template": "HKCU/Software/Classes/Local Settings/Software/Microsoft/Windows/Shell/MuiCache",
+          "enumerate": null,
+          "value_name": "*",
+          "value_name_suffix": ".ApplicationCompany",
+          "value_filter": "missing_file",
+          "path_source": "value_name_strip_suffix",
+          "risk": "Info",
+          "fix_action": "DeleteRegistryValue",
+          "description": "A cached publisher name belongs to an executable that no longer exists."
+        }
+      ]
+    },
+    {
+      "key": "obsolete_software",
+      "title": "Obsolete Software Records",
+      "risk": "Medium",
+      "description": "Uninstall and Applications records that no longer describe an installed program.",
+      "rules": [
+        {
+          "id": "obsolete.uninstall-no-name",
+          "key_template": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Uninstall/{product}",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Uninstall",
+            "placeholder": "{product}",
+            "depth": 1,
+            "select": "any_subkey"
+          },
+          "value_name": "DisplayName",
+          "value_filter": "empty",
+          "path_source": "value",
+          "risk": "Medium",
+          "fix_action": "DeleteRegistryKey",
+          "description": "A machine-wide uninstall record has no display name and cannot be presented in the software list. The orphan key is removed after backup."
+        },
+        {
+          "id": "obsolete.hkcu-uninstall-no-name",
+          "key_template": "HKCU/Software/Microsoft/Windows/CurrentVersion/Uninstall/{product}",
+          "enumerate": {
+            "kind": "subkeys",
+            "root": "HKCU/Software/Microsoft/Windows/CurrentVersion/Uninstall",
+            "placeholder": "{product}",
+            "depth": 1,
+            "select": "any_subkey"
+          },
+          "value_name": "DisplayName",
+          "value_filter": "empty",
+          "path_source": "value",
+          "risk": "Medium",
+          "fix_action": "DeleteRegistryKey",
+          "description": "A per-user uninstall record has no display name. The orphan key is removed after backup."
+        }
+      ]
+    }
+  ]
+}

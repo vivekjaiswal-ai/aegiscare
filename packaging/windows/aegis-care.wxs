@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AegisCare 1.0.0 WiX v4 definition (alternative to aegis-care.iss).
+
+  The payload is staged by packaging/windows/build.ps1. Because WiX v4 has no
+  wildcard file harvester, build.ps1 generates `payload.wxs` from the real
+  payload and passes its directory with `-I`. AegisService.exe is excluded from
+  that fragment and owned by the service component below.
+
+  Manual build:
+    wix build -arch x64 ^
+      -d ProductVersion=1.0.0 ^
+      -d PayloadDir=dist\payload ^
+      -I dist\wix ^
+      -o dist\aegis-care-1.0.0-win64.msi ^
+      packaging\windows\aegis-care.wxs
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <?ifndef ProductVersion ?>
+  <?define ProductVersion = "1.0.0" ?>
+  <?endif ?>
+
+  <?ifndef PayloadDir ?>
+  <?define PayloadDir = "..\..\dist\payload" ?>
+  <?endif ?>
+
+  <?include payload.wxs ?>
+
+  <Package
+      Name="AegisCare"
+      Manufacturer="AegisCare contributors"
+      Version="$(var.ProductVersion)"
+      UpgradeCode="68050FF6-45B0-420B-BEA5-FE7AACF2CDA3"
+      ProductCode="*"
+      Language="1033"
+      Scope="perMachine"
+      Platform="x64"
+      InstallerVersion="500"
+      Compressed="yes"
+      SummaryCodepage="1252">
+
+    <MajorUpgrade
+        AllowSameVersionUpgrades="yes"
+        DowngradeErrorMessage="A newer AegisCare build is already installed." />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <?ifdef IconSource?>
+    <Icon Id="AegisIcon" SourceFile="$(var.IconSource)" />
+    <?else?>
+    <Icon Id="AegisIcon" SourceFile="$(var.PayloadDir)\aegis-gui.exe" />
+    <?endif?>
+
+    <Property Id="ARPPRODUCTICON" Value="AegisIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPCOMMENTS" Value="Offline system care for Windows. No licence or activation required." />
+    <Property Id="ARPHELPLINK" Value="https://example.invalid/aegiscare" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <LaunchCondition
+        Message="AegisCare requires Windows 10 or Windows 11 (x64)."
+        Condition="Installed OR VersionNT &gt;= 1000" />
+
+    <Feature Id="Main" Title="AegisCare" Level="1">
+      <ComponentGroupRef Id="PayloadComponents" />
+      <ComponentRef Id="ServiceComponent" />
+      <ComponentRef Id="AppRegistry" />
+      <ComponentRef Id="AppPaths" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <Feature Id="AutoStart" Title="Start Aegis tray with Windows" Level="1" Absent="allow">
+      <ComponentRef Id="AutoStartComponent" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="AegisCare" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ProgramMenuDir" Name="AegisCare" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+  </Fragment>
+
+  <Fragment>
+    <Component Id="ServiceComponent" Directory="INSTALLFOLDER"
+               Guid="7E3E1A7C-5B2D-4B7A-A8C1-9F0D2E6B4A11" Bitness="always64">
+      <File Id="AegisServiceExe"
+            Source="$(var.PayloadDir)\AegisService.exe"
+            KeyPath="yes" />
+      <ServiceInstall
+          Id="AegisServiceInstall"
+          Name="AegisCareService"
+          DisplayName="AegisCare Service"
+          Description="Background scheduler, maintenance and local IPC for AegisCare."
+          Type="ownProcess"
+          Start="auto"
+          ErrorControl="normal"
+          Account="LocalSystem" />
+      <ServiceControl
+          Id="AegisServiceControl"
+          Name="AegisCareService"
+          Start="install"
+          Stop="both"
+          Remove="uninstall"
+          Wait="yes" />
+    </Component>
+
+    <Component Id="AppRegistry" Directory="INSTALLFOLDER"
+               Guid="0C7A8B44-2C55-4D7E-9B0E-6A1C2D3E4F50">
+      <RegistryKey Root="HKLM"
+                   Key="Software\AegisCare"
+                   ForceCreateOnInstall="yes"
+                   ForceDeleteOnUninstall="yes">
+        <RegistryValue Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        <RegistryValue Name="ProductName" Type="string" Value="AegisCare" />
+        <RegistryValue Name="Version" Type="string" Value="$(var.ProductVersion)" />
+        <RegistryValue Name="ServiceName" Type="string" Value="AegisCareService" />
+        <RegistryValue Name="ConfigDir" Type="string" Value="%APPDATA%\AegisCare" />
+      </RegistryKey>
+    </Component>
+
+    <Component Id="AppPaths" Directory="INSTALLFOLDER"
+               Guid="B4A6C2E1-7D35-4A8F-9C0D-1E2F3A4B5C60">
+      <RegistryKey Root="HKLM"
+                   Key="Software\Microsoft\Windows\CurrentVersion\App Paths\aegis-gui.exe">
+        <RegistryValue Type="string" Value="[INSTALLFOLDER]aegis-gui.exe" KeyPath="yes" />
+        <RegistryValue Name="Path" Type="string" Value="[INSTALLFOLDER]" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM"
+                   Key="Software\Microsoft\Windows\CurrentVersion\App Paths\aegis.exe">
+        <RegistryValue Type="string" Value="[INSTALLFOLDER]aegis.exe" />
+        <RegistryValue Name="Path" Type="string" Value="[INSTALLFOLDER]" />
+      </RegistryKey>
+    </Component>
+
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuDir"
+               Guid="D2B7E9A0-4F61-4C83-8B2A-5D6E7F809A10">
+      <Shortcut Id="StartMenuShortcutLink"
+                Name="AegisCare"
+                Description="Open AegisCare"
+                Target="[INSTALLFOLDER]aegis-gui.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AegisIcon" />
+      <RemoveFolder Id="RemoveProgramMenuDir" Directory="ProgramMenuDir" On="uninstall" />
+      <RegistryValue Root="HKLM" Key="Software\AegisCare\Shortcuts"
+                     Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcut" Directory="DesktopFolder"
+               Guid="F5C8A1B2-6E74-4D95-9A3B-7C8D9E0F1A20">
+      <Shortcut Id="DesktopShortcutLink"
+                Name="AegisCare"
+                Description="Open AegisCare"
+                Target="[INSTALLFOLDER]aegis-gui.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AegisIcon" />
+      <RegistryValue Root="HKLM" Key="Software\AegisCare\Shortcuts"
+                     Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="AutoStartComponent" Directory="INSTALLFOLDER"
+               Guid="A9D3F7E4-8B25-4C16-8D47-2E5F6A7B8C90">
+      <RegistryValue Root="HKCU"
+                     Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                     Name="AegisCare"
+                     Type="string"
+                     Value="&quot;[INSTALLFOLDER]AegisTray.exe&quot; /autorun"
+                     KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

@@ -1,0 +1,52 @@
+[Adblock Plus 2.0]
+! Title: ASC-RS original adblock parser fixture
+! Licence: Original content created for the ASC-RS clean-room rebuild.
+! Purpose: exercise anchors, wildcards, separators, exceptions, options,
+!          cosmetic filters and one regex filter. Not copied from EasyList.
+! All hosts use the reserved .invalid TLD and never resolve.
+!
+! --- Host anchors and separators ---
+||adserver.example.invalid^
+||ads.example.invalid/pixel*
+|https://tracker.example.invalid/collect
+|http://banner.example.invalid/
+/promo/banner_*.gif|
+!
+! --- Wildcards and path fragments ---
+&ad_slot=*&
+/sponsored-content/*
+!
+! --- Resource-type and party options ---
+||cdn.example.invalid^$script,third-party
+||img.example.invalid^$image,~third-party
+||api.example.invalid/track$xmlhttprequest
+||video.example.invalid/preroll$media
+||popup.example.invalid^$popup
+||frame.example.invalid^$subdocument
+||widget.example.invalid^$object
+||style.example.invalid^$stylesheet
+||font.example.invalid^$font
+||ws.example.invalid^$websocket
+||ping.example.invalid^$ping
+!
+! --- Domain scoping ---
+||news.example.invalid^$domain=news.example.invalid|blog.example.invalid
+||safe.example.invalid^$domain=~shop.example.invalid
+!
+! --- Exceptions ---
+@@||ads.example.invalid/allowed/*
+@@||cdn.example.invalid^$script,domain=partner.example.invalid
+@@/banner_*.gif|$image
+@@||example.invalid^$generichide
+@@||example.invalid^$elemhide
+!
+! --- Option combinations ---
+||strict.example.invalid^$match-case,important
+!
+! --- Cosmetic and element-hiding rules ---
+##.ad-banner-fixture
+example.invalid##.sponsored-card
+example.invalid#@#.sponsored-card
+!
+! --- Regex rule ---
+/^https?:\/\/metrics\.example\.invalid\/v[0-9]+\/beacon$/

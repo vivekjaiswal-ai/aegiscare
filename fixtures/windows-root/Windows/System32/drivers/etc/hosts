@@ -1,0 +1,12 @@
+# Synthetic hosts file for the ASC-RS fixture tree.
+# Every address and domain below is documentation-only.
+127.0.0.1 localhost
+::1 localhost
+0.0.0.0 ads.example.invalid
+0.0.0.0 tracker.example.invalid
+0.0.0.0 telemetry.example.invalid
+# Synthetic hijack: a protected update host is redirected away from
+# Microsoft. asc-scan must report this line.
+203.0.113.66 update.microsoft.com
+# A commented redirect must NOT be reported:
+# 203.0.113.66 windowsupdate.microsoft.com

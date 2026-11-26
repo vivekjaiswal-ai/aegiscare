@@ -1,0 +1,35 @@
+[package]
+name = "asc-cli"
+description = "`aegis` command-line surface for the AegisCare clean-room rebuild"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "aegis"
+path = "src/main.rs"
+
+[dependencies]
+asc-app.workspace = true
+asc-core.workspace = true
+asc-db.workspace = true
+asc-scan.workspace = true
+asc-clean.workspace = true
+asc-registry.workspace = true
+asc-privacy.workspace = true
+asc-startup.workspace = true
+asc-optimize.workspace = true
+asc-monitor.workspace = true
+asc-updater.workspace = true
+asc-surfing.workspace = true
+asc-tray.workspace = true
+
+anyhow.workspace = true
+thiserror.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

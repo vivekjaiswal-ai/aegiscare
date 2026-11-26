@@ -1,0 +1,29 @@
+[package]
+name = "asc-optimize"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "RAM, internet, disk and system optimization modules for the ASC-RS rebuild"
+
+[dependencies]
+asc-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+sysinfo.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", default-features = false, features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Registry",
+  "Win32_Security",
+  "Win32_System_Threading",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile.workspace = true

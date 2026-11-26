@@ -32,4 +32,4 @@ pub const APP_VERSION: &str = "1.0.0";
 pub const APP_TAGLINE: &str = "Clean · Optimize · Protect";
 pub const APP_DESCRIPTOR: &str = "Open-source system care for Windows, Linux and macOS";
 pub const APP_ID: &str = "io.github.aegiscare";
-pub const APP_WEBSITE: &str = "https://github.com/aegiscare/aegiscare";
+pub const APP_WEBSITE: &str = "https://github.com/vivekjaiswal-ai/aegiscare";

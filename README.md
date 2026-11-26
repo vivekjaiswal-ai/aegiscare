@@ -1,18 +1,24 @@
 <div align="center">
 
+<img src="resources/branding/aegis-128.png" width="96" alt="AegisCare Logo" />
+
 # AegisCare
 
 **The Open-Source, Zero-Bloat System Optimizer, Cleaner & Smart Process Manager in Rust**
 
 *Clean · Optimize · Protect — Native Desktop GUI & CLI for Windows, Linux, and macOS*
 
-[![CI](https://img.shields.io/github/actions/workflow/status/aegiscare/aegiscare/ci.yml?branch=main&label=CI&style=flat-square)](.github/workflows/ci.yml)
+[![CI](https://github.com/vivekjaiswal-ai/aegiscare/actions/workflows/ci.yml/badge.svg)](https://github.com/vivekjaiswal-ai/aegiscare/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/vivekjaiswal-ai/aegiscare?style=flat-square&color=0EA5E9&label=Release)](https://github.com/vivekjaiswal-ai/aegiscare/releases)
+[![Stars](https://img.shields.io/github/stars/vivekjaiswal-ai/aegiscare?style=flat-square&color=FBBF24&label=Stars)](https://github.com/vivekjaiswal-ai/aegiscare/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](LICENSE)
-[![Rust](https://img.shields.io/badge/Rust-1.82%2B-F97316?style=flat-square&logo=rust)](Cargo.toml)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-0EA5E9?style=flat-square)](#cross-platform-support)
-[![Tests](https://img.shields.io/badge/Workspace%20Tests-696%20Passing-22C55E?style=flat-square)](#verification--tests)
+[![Rust](https://img.shields.io/badge/Rust-1.82-F97316?style=flat-square)](Cargo.toml)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows_|_Linux_|_macOS-0EA5E9?style=flat-square)](#cross-platform-support)
+[![Tests](https://img.shields.io/badge/Tests-696_Passing-22C55E?style=flat-square)](#verification--tests)
 
 **No license keys · No telemetry · No ads · No scareware · Dry-run by default · Instant Rescue Center undo**
+
+[Download Releases](https://github.com/vivekjaiswal-ai/aegiscare/releases) · [Quick Start](#quick-start) · [Comparison](#comparison-with-existing-system-utilities) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -84,15 +90,29 @@ Traditional PC cleaners and system utilities are often closed-source, bloated wi
 
 ## Quick Start
 
-### Prerequisites
+### Download Pre-Built Releases
+
+Grab installers and portable archives from [**GitHub Releases**](https://github.com/vivekjaiswal-ai/aegiscare/releases):
+
+| Platform | Available Packages |
+|---|---|
+| **Windows 10/11 (x64)** | `aegis-care-<ver>-win64-setup.exe`, `win64.msi`, portable `win64.zip` |
+| **Linux (x86_64)** | `aegis-care-<ver>-linux-x86_64.AppImage`, `linux-x86_64.tar.gz` |
+| **macOS (Universal)** | `aegis-care-<ver>-macos-universal.zip` (`AegisCare.app`) |
+
+Verify downloads anytime with `sha256sum -c SHA256SUMS`.
+
+### Build from Source
+
+#### Prerequisites
 - **Rust 1.82+** (`rustup update stable`)
 - **Linux GUI build libraries**: `libx11-dev libxcb1-dev libxkbcommon-dev libwayland-dev libxrandr-dev libxi-dev libxcursor-dev`
 
-### Build & Run
+#### Build & Run
 
 ```bash
 # Clone & build all binaries in release mode
-git clone https://github.com/aegiscare/aegiscare.git
+git clone https://github.com/vivekjaiswal-ai/aegiscare.git
 cd aegiscare
 cargo build --release --workspace
 
@@ -176,3 +196,17 @@ Contributions are hugely welcome! Check [CONTRIBUTING.md](CONTRIBUTING.md) and l
 - **License**: [MIT](LICENSE) for all original AegisCare source code and bundled resources.
 - **Security**: See [SECURITY.md](SECURITY.md) for responsible disclosure.
 - **Notice**: See [NOTICE](NOTICE). "IObit" and "Advanced SystemCare" are trademarks of IObit referenced solely to describe clean-room feature inspiration; AegisCare is independent and contains no proprietary IObit code, icons, language packs, or databases.
+
+---
+
+## Star History
+
+If **AegisCare** saves you disk space, speeds up your workflow, or inspires your Rust projects, please consider giving it a **Star** on GitHub!
+
+<a href="https://www.star-history.com/#vivekjaiswal-ai/aegiscare&Date">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=vivekjaiswal-ai/aegiscare&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=vivekjaiswal-ai/aegiscare&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=vivekjaiswal-ai/aegiscare&type=Date" />
+ </picture>
+</a>

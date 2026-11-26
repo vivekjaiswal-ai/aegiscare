@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security Vulnerability
-    url: https://github.com/aegiscare/aegiscare/security/advisories/new
+    url: https://github.com/vivekjaiswal-ai/aegiscare/security/advisories/new
     about: Please report security vulnerabilities privately rather than in public issues.
   - name: Contributing Guide
-    url: https://github.com/aegiscare/aegiscare/blob/main/CONTRIBUTING.md
+    url: https://github.com/vivekjaiswal-ai/aegiscare/blob/main/CONTRIBUTING.md
     about: Read how to add cleaner rules, update providers, or build from source.

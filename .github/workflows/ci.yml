@@ -165,7 +165,9 @@ jobs:
         shell: pwsh
         run: |
           cargo test --workspace --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo run -p asc-gui -- --headless
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
@@ -177,8 +179,10 @@ jobs:
           ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $iscc) {
             choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           ./packaging/windows/build.ps1 -Configuration Release -SkipTests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload package artifacts
         uses: actions/upload-artifact@v4

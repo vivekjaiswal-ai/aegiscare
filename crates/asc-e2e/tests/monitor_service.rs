@@ -2,13 +2,17 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use asc_core::ipc::{FrameDecoder, IpcCommand, IpcMessage};
+#[cfg(unix)]
+use asc_core::ipc::FrameDecoder;
+use asc_core::ipc::{IpcCommand, IpcMessage};
 use asc_core::Edition;
 use asc_monitor::{HealthLevel, HealthWriter, Monitor, ServiceHistory};
+#[cfg(unix)]
+use asc_service::{read_message, IpcServer, ServiceIpcHandler};
 use asc_service::{
-    read_message, run_foreground, FnJob, HealthHistory, IpcServer, JobOutcome, RunOptions,
-    Schedule, Scheduler, SchedulerState, ServiceConfig, ServiceIpcHandler, ServiceState,
-    StopHandle, TriggerKind, AUTO_CARE, AUTO_SWEEP, CHECK_USE_ASC,
+    run_foreground, FnJob, HealthHistory, JobOutcome, RunOptions, Schedule, Scheduler,
+    SchedulerState, ServiceConfig, ServiceState, StopHandle, TriggerKind, AUTO_CARE, AUTO_SWEEP,
+    CHECK_USE_ASC,
 };
 use asc_tray::{
     parse_script, run_scripted, run_tray_with_events, MenuId, TrayAction, TrayController,

@@ -30,6 +30,7 @@ use asc_core::{AppPaths, AscError, Result};
 
 use crate::item::{StartupItem, StartupLocation, StartupSource};
 use crate::manager::{StartupAction, StartupBackup, StartupChange};
+#[cfg(target_os = "linux")]
 use crate::util::split_command_line;
 
 pub const KIND_DESKTOP: &str = "desktop";

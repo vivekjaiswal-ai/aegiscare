@@ -256,8 +256,8 @@ begin
     begin
       Log(Format('sc config %s failed with %d', [ServiceName, ResultCode]));
       if not WizardSilent then
-        MsgBox('The existing AegisCare service could not be updated.' + #13#10 +
-          #13#10 + 'Command: sc.exe ' + Params, mbError, MB_OK);
+        MsgBox('The existing AegisCare service could not be updated.' + Chr(13) + Chr(10) +
+          Chr(13) + Chr(10) + 'Command: sc.exe ' + Params, mbError, MB_OK);
       Exit;
     end;
   end
@@ -271,7 +271,7 @@ begin
       Log(Format('sc create %s failed with %d', [ServiceName, ResultCode]));
       if not WizardSilent then
         MsgBox('The AegisCare background service could not be registered.' +
-          #13#10 + #13#10 + 'Command: sc.exe ' + Params, mbError, MB_OK);
+          Chr(13) + Chr(10) + Chr(13) + Chr(10) + 'Command: sc.exe ' + Params, mbError, MB_OK);
       Exit;
     end;
   end;

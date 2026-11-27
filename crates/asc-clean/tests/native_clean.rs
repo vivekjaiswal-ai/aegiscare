@@ -94,19 +94,31 @@ fn native_leftovers_are_found_and_can_be_cleaned() {
     assert!(paths.is_native());
     assert_ne!(paths.windows_dir, PathBuf::from("/"));
 
-    let leftover = config.join("sample-app").join("settings.conf.bak");
+    let leftovers_root = if cfg!(target_os = "macos") {
+        paths.user_data_root()
+    } else {
+        paths.user_config_root()
+    };
+    let leftover = leftovers_root.join("sample-app").join("settings.conf.bak");
     fs::create_dir_all(leftover.parent().unwrap()).unwrap();
     fs::write(&leftover, b"stale backup").unwrap();
     set_old_mtime(&leftover);
 
-    let cached = cache.join("sample-app").join("blob.cache");
+    let cached = paths
+        .user_cache_root()
+        .join("sample-app")
+        .join("blob.cache");
     fs::create_dir_all(cached.parent().unwrap()).unwrap();
     fs::write(&cached, b"cache").unwrap();
     set_old_mtime(&cached);
 
-    let temp_file = tmp.join("aegis-native-scan.tmp");
-    fs::write(&temp_file, b"tmp").unwrap();
-    set_old_mtime(&temp_file);
+    #[cfg(not(target_os = "macos"))]
+    let temp_file = {
+        let path = tmp.join("aegis-native-scan.tmp");
+        fs::write(&path, b"tmp").unwrap();
+        set_old_mtime(&path);
+        path
+    };
 
     let scanner = JunkScanner::new(paths.clone(), AppConfig::default());
     let scan_ctx = ScanContext::new(paths.clone(), AppConfig::default(), Edition::Free);
@@ -132,6 +144,7 @@ fn native_leftovers_are_found_and_can_be_cleaned() {
             .map(|item| item.path.clone())
             .collect::<Vec<_>>()
     );
+    #[cfg(not(target_os = "macos"))]
     assert!(
         result
             .items

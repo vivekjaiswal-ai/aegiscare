@@ -568,7 +568,7 @@ fn home_dir() -> PathBuf {
 }
 
 /// XDG base directory. Per the specification a relative value is ignored.
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "macos")))]
 fn xdg_dir(variable: &str, fallback: &Path) -> PathBuf {
     std::env::var_os(variable)
         .map(PathBuf::from)
@@ -705,7 +705,7 @@ mod tests {
         assert_eq!(paths.backup_dir(), paths.install_dir.join("Backup"));
     }
 
-    #[cfg(unix)]
+    #[cfg(all(unix, not(target_os = "macos")))]
     #[test]
     fn native_paths_use_xdg_layout_without_asc_root() {
         let _lock = ENV_LOCK.lock().unwrap();

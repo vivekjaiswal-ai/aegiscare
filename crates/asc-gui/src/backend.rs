@@ -2569,7 +2569,9 @@ impl Backend for EngineBackend {
             Err(err) => format!("RAM trim skipped: {err}"),
         };
 
+        #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
         let mut kernel_note = String::new();
+        #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
         let mut simulated = self.dry_run || cfg!(not(windows));
         #[cfg(target_os = "linux")]
         if self.paths.is_native() {

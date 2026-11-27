@@ -258,7 +258,7 @@ fn read_linux_rotational(device: &str) -> Option<bool> {
     parse_rotational_flag(&raw)
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 fn unix_mount_space(mount: &str) -> Option<(u64, u64)> {
     use std::ffi::CString;
 

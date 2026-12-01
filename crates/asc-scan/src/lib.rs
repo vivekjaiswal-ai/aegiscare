@@ -71,7 +71,11 @@ impl ScanEngine {
     }
 
     pub fn register(&mut self, module: Box<dyn ScanModule>) {
-        self.modules.push(module);
+        if let Some(slot) = self.modules.iter_mut().find(|m| m.id() == module.id()) {
+            *slot = module;
+        } else {
+            self.modules.push(module);
+        }
     }
 
     pub fn module_ids(&self) -> Vec<ModuleId> {

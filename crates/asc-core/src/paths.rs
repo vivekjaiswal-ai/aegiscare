@@ -72,6 +72,17 @@ impl AppPaths {
                 root.join("install")
             }
         });
+        let common_app_data =
+            if !root.join("programdata").exists() && root.join("ProgramData").exists() {
+                root.join("ProgramData")
+            } else {
+                root.join("programdata")
+            };
+        let windows_dir = if !root.join("windows").exists() && root.join("Windows").exists() {
+            root.join("Windows")
+        } else {
+            root.join("windows")
+        };
         Self {
             install_dir,
             data_dir: root
@@ -82,10 +93,10 @@ impl AppPaths {
                 .join("locallow")
                 .join("IObit")
                 .join("Advanced SystemCare"),
-            common_app_data: root.join("programdata"),
+            common_app_data,
             program_files: root.join("program-files"),
             program_files_x86: root.join("program-files-x86"),
-            windows_dir: root.join("windows"),
+            windows_dir,
             temp_dir: std::env::temp_dir().join("asc-rs"),
             user_profile: home,
         }

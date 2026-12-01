@@ -125,6 +125,14 @@ impl Fixture {
         let copy = temp.path().join("fixtures");
         copy_tree(&fixtures_dir(), &copy).expect("copy fixtures into tempdir");
         let root = fs::canonicalize(copy.join("windows-root")).expect("canonicalise fixture root");
+        #[cfg(unix)]
+        for (alias, target) in [("windows", "Windows"), ("programdata", "ProgramData")] {
+            let link = root.join(alias);
+            if fs::symlink_metadata(&link).is_err() && root.join(target).exists() {
+                std::os::unix::fs::symlink(target, &link)
+                    .expect("create lowercase fixture directory alias");
+            }
+        }
         assert!(
             root.join("install").exists(),
             "fixture install symlink did not copy"
@@ -221,7 +229,10 @@ impl Fixture {
     }
 
     pub fn write(&self, relative: &str, bytes: &[u8]) -> PathBuf {
-        let path = self.root.join(relative);
+        let mut path = self.root.clone();
+        for segment in relative.split(['/', '\\']).filter(|s| !s.is_empty()) {
+            path.push(segment);
+        }
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).expect("create planted file parent");
         }
@@ -241,14 +252,25 @@ impl Default for Fixture {
 fn layout_paths(root: &Path) -> AppPaths {
     AppPaths {
         install_dir: root.join("install"),
-        data_dir: root.join("appdata/IObit/Advanced SystemCare"),
-        local_low_dir: root.join("locallow/IObit/Advanced SystemCare"),
-        common_app_data: root.join("programdata"),
+        data_dir: root
+            .join("appdata")
+            .join("IObit")
+            .join("Advanced SystemCare"),
+        local_low_dir: root
+            .join("locallow")
+            .join("IObit")
+            .join("Advanced SystemCare"),
+        common_app_data: root.join("ProgramData"),
         program_files: root.join("program-files"),
         program_files_x86: root.join("program-files-x86"),
-        windows_dir: root.join("windows"),
-        temp_dir: root.join("Users/Test/AppData/Local/Temp"),
-        user_profile: root.join("Users/Test"),
+        windows_dir: root.join("Windows"),
+        temp_dir: root
+            .join("Users")
+            .join("Test")
+            .join("AppData")
+            .join("Local")
+            .join("Temp"),
+        user_profile: root.join("Users").join("Test"),
     }
 }
 

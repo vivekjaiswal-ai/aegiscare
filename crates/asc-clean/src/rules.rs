@@ -2610,10 +2610,9 @@ mod tests {
             "installers.downloads must require opt-in"
         );
         for rule in &pack_rules {
-            let root_str = rule.root.to_string_lossy();
             assert!(
-                !root_str.starts_with("C:") && !root_str.starts_with("D:"),
-                "pack rule {} leaked drive literal: {}",
+                rule.root.starts_with(dir.path()),
+                "pack rule {} escaped sandbox: {}",
                 rule.id,
                 rule.root.display()
             );

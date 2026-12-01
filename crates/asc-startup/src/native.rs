@@ -1248,7 +1248,9 @@ impl ResolveWithoutPaths for StartupItem {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use asc_core::model::{FixAction, ModuleId};
+    #[cfg(target_os = "linux")]
+    use asc_core::model::FixAction;
+    use asc_core::model::ModuleId;
 
     #[test]
     fn desktop_entry_parses_name_exec_icon_and_state() {

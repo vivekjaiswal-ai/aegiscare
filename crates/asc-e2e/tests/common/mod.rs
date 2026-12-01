@@ -250,27 +250,25 @@ impl Default for Fixture {
 /// Manual layout used on non-Unix builds where `AppPaths::discover` ignores
 /// `ASC_ROOT`.
 fn layout_paths(root: &Path) -> AppPaths {
+    let user = root.join("Users").join("Test");
+    let appdata = user.join("AppData");
+    let program_files_x86 = root.join("Program Files (x86)");
     AppPaths {
-        install_dir: root.join("install"),
-        data_dir: root
-            .join("appdata")
+        install_dir: program_files_x86.join("IObit").join("Advanced SystemCare"),
+        data_dir: appdata
+            .join("Roaming")
             .join("IObit")
             .join("Advanced SystemCare"),
-        local_low_dir: root
-            .join("locallow")
+        local_low_dir: appdata
+            .join("LocalLow")
             .join("IObit")
             .join("Advanced SystemCare"),
         common_app_data: root.join("ProgramData"),
-        program_files: root.join("program-files"),
-        program_files_x86: root.join("program-files-x86"),
+        program_files: root.join("Program Files"),
+        program_files_x86,
         windows_dir: root.join("Windows"),
-        temp_dir: root
-            .join("Users")
-            .join("Test")
-            .join("AppData")
-            .join("Local")
-            .join("Temp"),
-        user_profile: root.join("Users").join("Test"),
+        temp_dir: appdata.join("Local").join("Temp"),
+        user_profile: user,
     }
 }
 

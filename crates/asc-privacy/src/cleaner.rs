@@ -319,7 +319,7 @@ fn clean_one(
     policy: &CleanPolicy,
 ) -> Result<u64> {
     match method {
-        CleanMethod::Sqlite => clean_sqlite_item(item, policy),
+        CleanMethod::Sqlite => clean_sqlite_item(item, ctx, policy),
         CleanMethod::File | CleanMethod::Directory => {
             let path = require_path(item)?;
             guard_path(&path, ctx)?;
@@ -390,22 +390,165 @@ fn require_path(item: &ProblemItem) -> Result<PathBuf> {
         .ok_or_else(|| AscError::InvalidData(format!("item {} has no path", item.id)))
 }
 
-/// Refuse filesystem roots, the user's profile root and the installation
-/// directory. Trace items always point below a browser profile.
+/// Refuse empty/relative paths, `..` traversal, symlinks/reparse points,
+/// `reference/`, critical OS directories, and application/profile roots.
 fn guard_path(path: &Path, ctx: &FixContext) -> Result<()> {
-    if path.as_os_str().is_empty() || path.parent().is_none() {
+    if path.as_os_str().is_empty() || !path.is_absolute() || path.parent().is_none() {
         return Err(AscError::Permission(format!(
             "refusing to modify unsafe path {}",
             path.display()
         )));
     }
-    if path == ctx.paths.user_profile || path == ctx.paths.install_dir {
+    if path
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
         return Err(AscError::Permission(format!(
-            "refusing to modify application/profile root {}",
+            "refusing path containing '..': {}",
             path.display()
         )));
     }
+    if let Ok(meta) = std::fs::symlink_metadata(path) {
+        if meta.file_type().is_symlink() || is_reparse_point(&meta) {
+            return Err(AscError::Permission(format!(
+                "refusing to modify symlink/reparse point {}",
+                path.display()
+            )));
+        }
+    }
+    let resolved = canonicalize_with_tail(path);
+    for candidate in [path, resolved.as_path()] {
+        if contains_reference_component(candidate) {
+            return Err(AscError::Permission(format!(
+                "refusing to modify read-only reference path {}",
+                path.display()
+            )));
+        }
+        if is_critical_os_path(candidate) {
+            return Err(AscError::Permission(format!(
+                "refusing to modify critical OS path {}",
+                path.display()
+            )));
+        }
+    }
+    for protected_root in [
+        &ctx.paths.user_profile,
+        &ctx.paths.install_dir,
+        &ctx.paths.data_dir,
+        &ctx.paths.local_low_dir,
+        &ctx.backup_dir,
+    ] {
+        let protected_resolved = canonicalize_with_tail(protected_root);
+        if path == protected_root
+            || resolved == protected_resolved
+            || (protected_root == &ctx.paths.install_dir
+                && (path.starts_with(protected_root) || resolved.starts_with(&protected_resolved)))
+            || (protected_root == &ctx.backup_dir
+                && (path.starts_with(protected_root) || resolved.starts_with(&protected_resolved)))
+        {
+            return Err(AscError::Permission(format!(
+                "refusing to modify protected application/profile path {}",
+                path.display()
+            )));
+        }
+    }
     Ok(())
+}
+
+fn is_reparse_point(meta: &std::fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = meta;
+        false
+    }
+}
+
+fn canonicalize_with_tail(path: &Path) -> PathBuf {
+    let mut tail = Vec::new();
+    let mut current = path;
+    loop {
+        if let Ok(canonical) = std::fs::canonicalize(current) {
+            let mut out = canonical;
+            for part in tail.into_iter().rev() {
+                out.push(part);
+            }
+            return out;
+        }
+        let Some(name) = current.file_name() else {
+            return path.to_path_buf();
+        };
+        tail.push(name.to_os_string());
+        match current.parent() {
+            Some(parent) => current = parent,
+            None => return path.to_path_buf(),
+        }
+    }
+}
+
+fn contains_reference_component(path: &Path) -> bool {
+    path.components().any(|c| {
+        c.as_os_str()
+            .to_str()
+            .is_some_and(|part| part.eq_ignore_ascii_case("reference"))
+    })
+}
+
+fn is_critical_os_path(path: &Path) -> bool {
+    let normalized = path
+        .to_string_lossy()
+        .replace('\\', "/")
+        .trim_end_matches('/')
+        .to_ascii_lowercase();
+    if normalized.is_empty() || normalized == "/" {
+        return true;
+    }
+    let bytes = normalized.as_bytes();
+    if normalized.len() == 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        return true;
+    }
+    if normalized.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        let rest = &normalized[2..];
+        if rest == "/windows"
+            || rest.starts_with("/windows/")
+            || rest == "/program files"
+            || rest.starts_with("/program files/")
+            || rest == "/program files (x86)"
+            || rest.starts_with("/program files (x86)/")
+            || rest == "/programdata"
+            || rest == "/users"
+            || rest == "/system volume information"
+            || rest.starts_with("/system volume information/")
+        {
+            return true;
+        }
+    }
+    const CRITICAL_SUBTREES: &[&str] = &[
+        "/bin", "/sbin", "/usr", "/etc", "/lib", "/lib64", "/boot", "/dev", "/proc", "/sys",
+        "/system",
+    ];
+    if CRITICAL_SUBTREES
+        .iter()
+        .any(|root| normalized == *root || normalized.starts_with(&format!("{root}/")))
+    {
+        return true;
+    }
+    const CRITICAL_EXACT: &[&str] = &[
+        "/var",
+        "/home",
+        "/root",
+        "/tmp",
+        "/opt",
+        "/library",
+        "/applications",
+        "/users",
+    ];
+    CRITICAL_EXACT.contains(&normalized.as_str())
 }
 
 fn delete_path(path: &Path, passes: u32) -> Result<u64> {
@@ -422,8 +565,9 @@ fn delete_path(path: &Path, passes: u32) -> Result<u64> {
     Ok(size)
 }
 
-fn clean_sqlite_item(item: &ProblemItem, policy: &CleanPolicy) -> Result<u64> {
+fn clean_sqlite_item(item: &ProblemItem, ctx: &FixContext, policy: &CleanPolicy) -> Result<u64> {
     let path = require_path(item)?;
+    guard_path(&path, ctx)?;
     let raw = item
         .metadata
         .get("sqlite_spec")
@@ -960,5 +1104,28 @@ mod tests {
         assert_eq!(cleaned.fixed, 1);
         assert!(!file.exists());
         assert!(cleaned.backup_id.is_some());
+    }
+
+    #[test]
+    fn guard_path_rejects_traversal_symlinks_reference_and_os_directories() {
+        let dir = tempfile::tempdir().unwrap();
+        let context = ctx(dir.path());
+
+        assert!(guard_path(Path::new("/etc/passwd"), &context).is_err());
+        assert!(guard_path(Path::new("/usr/bin/env"), &context).is_err());
+        assert!(guard_path(Path::new("/bin/sh"), &context).is_err());
+        assert!(guard_path(Path::new(r"C:\Windows\System32\cmd.exe"), &context).is_err());
+        assert!(guard_path(&dir.path().join("profile/../escape"), &context).is_err());
+        assert!(guard_path(&dir.path().join("reference/asc/file.db"), &context).is_err());
+        assert!(guard_path(&context.paths.install_dir.join("res.json"), &context).is_err());
+
+        #[cfg(unix)]
+        {
+            let real_file = dir.path().join("real.txt");
+            write(&real_file, b"keep");
+            let link = dir.path().join("link.txt");
+            std::os::unix::fs::symlink(&real_file, &link).unwrap();
+            assert!(guard_path(&link, &context).is_err());
+        }
     }
 }

@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
-use std::time::Instant;
+use std::time::{Instant, SystemTime};
 
 use asc_core::model::{FixAction, FixContext, FixResult, ModuleId, ProblemItem};
 use asc_core::util::{hash_file, sanitize_file_name};
@@ -13,8 +13,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::category::JunkCategory;
 use crate::recycle;
-use crate::rules::{self, JunkRuleKind};
-use crate::scanner::{canonical_or_normalized, dir_size, normalize, ProtectedPaths};
+use crate::rules::{self, JunkRule, JunkRuleKind};
+use crate::scanner::{
+    canonical_or_normalized, contains_excluded_entry, dir_size, modified_age, normalize,
+    old_enough, ProtectedPaths,
+};
 
 /// One backed-up file or directory recorded in `manifest.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -93,7 +96,11 @@ impl Cleaner {
                         fail(&mut result, item, "item has no path");
                         continue;
                     };
-                    if let Err(err) = guard.validate(path, recursive) {
+                    let explicitly_selected = ctx
+                        .selected
+                        .as_ref()
+                        .is_some_and(|ids| ids.iter().any(|id| id == &item.id));
+                    if let Err(err) = guard.validate(path, recursive, explicitly_selected) {
                         fail(&mut result, item, &err.to_string());
                         continue;
                     }
@@ -143,7 +150,7 @@ impl Cleaner {
                     let outcome = if emptied_all {
                         Ok(0)
                     } else if let Some(root) = item.path.as_deref() {
-                        recycle::empty_root(root)
+                        recycle::empty_root_for(&ctx.paths, root)
                     } else {
                         emptied_all = true;
                         recycle::empty(&ctx.paths)
@@ -453,20 +460,75 @@ impl BackupSession {
 }
 
 /// Pre-computed safety checks shared by every item in one `clean` run.
+struct GuardRule {
+    canonical_root: PathBuf,
+    rule: JunkRule,
+}
+
+impl GuardRule {
+    fn from_rule(mut rule: JunkRule) -> Self {
+        let canonical_root = canonical_or_normalized(&rule.root);
+        rule.root = canonical_root.clone();
+        Self {
+            canonical_root,
+            rule,
+        }
+    }
+
+    fn allows(
+        &self,
+        canonical: &Path,
+        recursive: bool,
+        age: Option<std::time::Duration>,
+        explicitly_selected: bool,
+    ) -> bool {
+        if self.rule.opt_in && !explicitly_selected {
+            return false;
+        }
+        if !old_enough(age, self.rule.min_age) {
+            return false;
+        }
+        match self.rule.kind {
+            JunkRuleKind::SingleFile => {
+                !recursive && *canonical == self.canonical_root && !self.rule.is_excluded(canonical)
+            }
+            JunkRuleKind::WholeRoot => {
+                recursive
+                    && *canonical == self.canonical_root
+                    && !self.rule.is_excluded(canonical)
+                    && (self.rule.exclude.is_empty()
+                        || !contains_excluded_entry(&self.rule, canonical, 20_000))
+            }
+            JunkRuleKind::Files => {
+                !recursive
+                    && *canonical != self.canonical_root
+                    && canonical.starts_with(&self.canonical_root)
+                    && self.rule.matches_file(canonical)
+            }
+            JunkRuleKind::Directories => {
+                recursive
+                    && *canonical != self.canonical_root
+                    && canonical.starts_with(&self.canonical_root)
+                    && self.rule.matches_directory(canonical)
+                    && !self.rule.is_excluded(canonical)
+            }
+            JunkRuleKind::RecycleBin => false,
+        }
+    }
+}
+
 struct DeleteGuard {
     protected: ProtectedPaths,
-    roots: Vec<(PathBuf, JunkRuleKind)>,
+    rules: Vec<GuardRule>,
     critical: Vec<PathBuf>,
 }
 
 impl DeleteGuard {
     fn new(ctx: &FixContext) -> Self {
-        let mut all_rules = rules::resolved_junk_rules(&ctx.paths);
-        all_rules.extend(rules::junk_rules(&ctx.paths));
-        let roots = all_rules
+        let rules = rules::resolved_junk_rules(&ctx.paths)
             .into_iter()
             .filter(|rule| rule.kind != JunkRuleKind::RecycleBin)
-            .map(|rule| (canonical_or_normalized(&rule.root), rule.kind))
+            .map(GuardRule::from_rule)
             .collect();
         let critical = critical_roots(&ctx.paths)
             .into_iter()
@@ -474,12 +536,12 @@ impl DeleteGuard {
             .collect();
         Self {
             protected: ProtectedPaths::fix(&ctx.paths, &ctx.backup_dir),
-            roots,
+            rules,
             critical,
         }
     }
 
-    fn validate(&self, path: &Path, recursive: bool) -> Result<()> {
+    fn validate(&self, path: &Path, recursive: bool, explicitly_selected: bool) -> Result<()> {
         if !path.is_absolute() {
             return Err(AscError::InvalidData(format!(
                 "refusing relative junk path {}",
@@ -542,22 +604,16 @@ impl DeleteGuard {
             )));
         }
 
-        // Only delete inside a known junk root. A root itself is only
-        // deletable for `WholeRoot` rules such as `Windows.old`; this is the
-        // last line of defence against a crafted or corrupted scan result.
-        let mut allowed = false;
-        for (root, kind) in &self.roots {
-            if canonical == *root {
-                if matches!(*kind, JunkRuleKind::WholeRoot | JunkRuleKind::SingleFile) {
-                    allowed = true;
-                }
-            } else if canonical.starts_with(root) {
-                allowed = true;
-            }
-        }
+        let age = modified_age(&metadata, SystemTime::now());
+        // Only delete when at least one active rule permits the path under its
+        // kind, patterns, exclusions, minimum age, and opt-in policy.
+        let allowed = self
+            .rules
+            .iter()
+            .any(|entry| entry.allows(&canonical, recursive, age, explicitly_selected));
         if !allowed {
             return Err(AscError::Permission(format!(
-                "refusing to delete path outside junk roots: {}",
+                "refusing to delete path outside junk roots/policy: {}",
                 normalized.display()
             )));
         }
@@ -608,6 +664,7 @@ pub(crate) fn remove_path(path: &Path, recursive: bool) -> std::io::Result<u64> 
 }
 
 #[cfg(windows)]
+#[allow(clippy::permissions_set_readonly_false)]
 fn clear_readonly(path: &Path, recursive: bool) {
     let Ok(metadata) = fs::symlink_metadata(path) else {
         return;
@@ -862,5 +919,79 @@ mod tests {
         let relative = mirror_relative(Path::new("/tmp/cache/file.tmp"));
         assert_eq!(relative, PathBuf::from("tmp/cache/file.tmp"));
         assert!(!relative.is_absolute());
+    }
+
+    #[test]
+    fn delete_guard_enforces_patterns_exclusions_age_and_opt_in() {
+        use asc_core::AppPaths;
+        use std::time::Duration;
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let paths = AppPaths {
+            install_dir: root.join("install"),
+            data_dir: root.join("appdata"),
+            local_low_dir: root.join("locallow"),
+            common_app_data: root.join("programdata"),
+            program_files: root.join("program-files"),
+            program_files_x86: root.join("program-files-x86"),
+            windows_dir: root.join("windows"),
+            temp_dir: root.join("temp"),
+            user_profile: root.join("user"),
+        };
+        let downloads = paths.user_profile.join("Downloads");
+        let cache = paths.temp_dir.clone();
+        fs::create_dir_all(&downloads).unwrap();
+        fs::create_dir_all(&cache).unwrap();
+
+        let installer = downloads.join("setup.exe");
+        let document = downloads.join("important.pdf");
+        let excluded_iso = downloads.join("linux.iso");
+        let fresh_tmp = cache.join("fresh.tmp");
+        let locked_tmp = cache.join("active.lock");
+        for file in [
+            &installer,
+            &document,
+            &excluded_iso,
+            &fresh_tmp,
+            &locked_tmp,
+        ] {
+            fs::write(file, b"payload").unwrap();
+        }
+
+        let rules = vec![
+            JunkRule::new("temp.test", JunkCategory::Temp, &cache, JunkRuleKind::Files)
+                .with_patterns(["*.tmp"])
+                .with_exclude(["*.lock"])
+                .with_min_age(Some(Duration::from_secs(3600))),
+            JunkRule::new(
+                "installers.downloads",
+                JunkCategory::Installers,
+                &downloads,
+                JunkRuleKind::Files,
+            )
+            .with_patterns(["*.exe"])
+            .with_exclude(["*.iso"])
+            .with_opt_in(true),
+        ];
+
+        let guard = DeleteGuard {
+            protected: ProtectedPaths::fix(&paths, &paths.backup_dir()),
+            rules: rules.into_iter().map(GuardRule::from_rule).collect(),
+            critical: critical_roots(&paths)
+                .into_iter()
+                .map(|r| canonical_or_normalized(&r))
+                .collect(),
+        };
+
+        // Pattern/exclusion/age checks are enforced at delete time.
+        assert!(guard.validate(&document, false, true).is_err());
+        assert!(guard.validate(&excluded_iso, false, true).is_err());
+        assert!(guard.validate(&fresh_tmp, false, true).is_err());
+        assert!(guard.validate(&locked_tmp, false, true).is_err());
+
+        // Opt-in rule requires explicit selection.
+        assert!(guard.validate(&installer, false, false).is_err());
+        assert!(guard.validate(&installer, false, true).is_ok());
     }
 }

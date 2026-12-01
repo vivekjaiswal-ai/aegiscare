@@ -62,8 +62,8 @@ impl Default for ServiceConfig {
         Self {
             name: DEFAULT_SERVICE_NAME.to_string(),
             display_name: DEFAULT_DISPLAY_NAME.to_string(),
-            auto_clean: true,
-            auto_care: true,
+            auto_clean: false,
+            auto_care: false,
             auto_ram_clean: false,
             interval_secs: DEFAULT_INTERVAL_SECS,
             data_dir: Self::data_dir_for(&AppPaths::native()),
@@ -431,8 +431,8 @@ mod tests {
         assert_eq!(cfg.name, asc_core::ipc::SERVICE_NAME);
         assert_eq!(cfg.display_name, "AegisCare Service");
         assert_eq!(cfg.interval_secs, 1800);
-        assert!(cfg.auto_clean);
-        assert!(cfg.auto_care);
+        assert!(!cfg.auto_clean);
+        assert!(!cfg.auto_care);
         assert!(!cfg.auto_ram_clean);
         assert!(cfg.data_dir.is_absolute());
         assert!(cfg

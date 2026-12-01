@@ -17,7 +17,7 @@
     </p>
   </description>
   <launchable type="desktop-id">aegis-care.desktop</launchable>
-  <url type="homepage">https://example.invalid/aegiscare</url>
+  <url type="homepage">https://github.com/vivekjaiswal-ai/aegiscare</url>
   <developer_name>AegisCare contributors</developer_name>
   <categories>
     <category>System</category>

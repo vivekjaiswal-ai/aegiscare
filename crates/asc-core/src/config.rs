@@ -49,8 +49,8 @@ impl Default for AppConfig {
             language: "English".into(),
             skin: "classic".into(),
             edition: Edition::Pro,
-            auto_care: true,
-            auto_sweep: true,
+            auto_care: false,
+            auto_sweep: false,
             // Defaults observed in AutoSweep.log:
             // "AutoCleanTime=3, AutoCleanNum=150, AutoCleanSize=524288000".
             auto_clean_time: 3,
@@ -230,11 +230,9 @@ impl AppConfig {
             ini.set("Update", "LastCheck", t.to_rfc3339());
         }
         ini.save(paths.main_ini())?;
-        if !self.ignored_ids.is_empty() {
-            let mut ignore = Ini::load_or_default(paths.ignore_ini());
-            ignore.set("Ignore", "IDs", self.ignored_ids.join(","));
-            ignore.save(paths.ignore_ini())?;
-        }
+        let mut ignore = Ini::load_or_default(paths.ignore_ini());
+        ignore.set("Ignore", "IDs", self.ignored_ids.join(","));
+        ignore.save(paths.ignore_ini())?;
         Ok(())
     }
 
@@ -300,5 +298,28 @@ mod tests {
         parsed.apply_ini(&ini);
         assert_eq!(parsed.language, "German");
         assert!(parsed.deep_scan);
+    }
+
+    #[test]
+    fn defaults_are_safe_opt_in_and_clearing_ignored_ids_updates_ignore_ini() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut paths = AppPaths::discover();
+        paths.data_dir = dir.path().join("appdata");
+        paths.local_low_dir = dir.path().join("locallow");
+
+        let mut cfg = AppConfig::default();
+        assert!(!cfg.auto_care);
+        assert!(!cfg.auto_sweep);
+
+        cfg.ignored_ids = vec!["id-1".into(), "id-2".into()];
+        cfg.save(&paths).unwrap();
+        assert_eq!(
+            AppConfig::load(&paths).ignored_ids,
+            vec!["id-1".to_string(), "id-2".to_string()]
+        );
+
+        cfg.ignored_ids.clear();
+        cfg.save(&paths).unwrap();
+        assert!(AppConfig::load(&paths).ignored_ids.is_empty());
     }
 }

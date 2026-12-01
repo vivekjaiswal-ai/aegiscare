@@ -1,10 +1,14 @@
-use std::path::{Path, PathBuf};
+use std::collections::HashSet;
+use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
 use asc_core::model::{
     FixAction, FixContext, FixResult, ModuleId, ProblemItem, Risk, ScanContext, ScanModule,
     ScanResult,
 };
+use asc_core::util::{hash_file, sanitize_file_name};
+use chrono::{DateTime, Utc};
+use serde::Serialize;
 
 /// Shortcut repair module (`wmShortcutFix`).
 ///
@@ -76,6 +80,8 @@ impl ScanModule for ShortcutScanner {
     fn fix(&self, items: &[ProblemItem], ctx: &FixContext) -> asc_core::Result<FixResult> {
         let begin = Instant::now();
         let mut result = FixResult::new(self.id());
+        let mut backup_session: Option<ShortcutBackupSession> = None;
+
         for item in items {
             if !ctx.is_selected(item) {
                 continue;
@@ -87,17 +93,35 @@ impl ScanModule for ShortcutScanner {
             }
             match &item.action {
                 FixAction::DeleteFile => match &item.path {
-                    Some(path) => match std::fs::remove_file(path) {
-                        Ok(()) => {
-                            result.fixed += 1;
-                            result.bytes_freed += item.size;
-                            result.fixed_items.push(item.id.clone());
-                        }
-                        Err(err) => {
+                    Some(path) => {
+                        if let Err(err) = validate_shortcut_delete_target(path) {
                             result.failed += 1;
                             result.errors.push(format!("{}: {err}", path.display()));
+                            continue;
                         }
-                    },
+                        if ctx.backup {
+                            let session = backup_session
+                                .get_or_insert_with(|| ShortcutBackupSession::new(&ctx.backup_dir));
+                            if let Err(err) = session.backup_file(item, path) {
+                                result.failed += 1;
+                                result
+                                    .errors
+                                    .push(format!("{}: backup failed: {err}", path.display()));
+                                continue;
+                            }
+                        }
+                        match std::fs::remove_file(path) {
+                            Ok(()) => {
+                                result.fixed += 1;
+                                result.bytes_freed += item.size;
+                                result.fixed_items.push(item.id.clone());
+                            }
+                            Err(err) => {
+                                result.failed += 1;
+                                result.errors.push(format!("{}: {err}", path.display()));
+                            }
+                        }
+                    }
                     None => {
                         result.failed += 1;
                         result.errors.push("shortcut has no path".into());
@@ -111,28 +135,223 @@ impl ScanModule for ShortcutScanner {
                 }
             }
         }
+        if let Some(session) = backup_session {
+            if !session.manifest.items.is_empty() {
+                match session.finish() {
+                    Ok(id) => result.backup_id = Some(id),
+                    Err(err) => result.errors.push(format!(
+                        "failed to finalize shortcut backup manifest: {err}"
+                    )),
+                }
+            }
+        }
         result.duration_ms = begin.elapsed().as_millis() as u64;
         Ok(result)
     }
 }
 
+#[derive(Serialize)]
+struct ShortcutBackupManifest {
+    id: String,
+    created_at: DateTime<Utc>,
+    items: Vec<ShortcutBackupItem>,
+    total_bytes: u64,
+}
+
+#[derive(Serialize)]
+struct ShortcutBackupItem {
+    id: String,
+    original_path: PathBuf,
+    stored_path: Option<PathBuf>,
+    kind: &'static str,
+    size: u64,
+    sha256: Option<String>,
+    category: Option<String>,
+}
+
+struct ShortcutBackupSession {
+    id: String,
+    dir: PathBuf,
+    mirror: PathBuf,
+    manifest: ShortcutBackupManifest,
+    backed: HashSet<PathBuf>,
+}
+
+impl ShortcutBackupSession {
+    fn new(backup_dir: &Path) -> Self {
+        let now = Utc::now();
+        let base = format!(
+            "shortcuts-{}-{:03}",
+            now.format("%Y%m%d-%H%M%S"),
+            now.timestamp_subsec_millis()
+        );
+        let mut id = base.clone();
+        let mut dir = backup_dir.join(&id);
+        let mut attempt = 0u32;
+        while dir.exists() && attempt < 100 {
+            attempt += 1;
+            id = format!("{base}-{attempt}");
+            dir = backup_dir.join(&id);
+        }
+        let mirror = dir.join("mirror");
+        Self {
+            id,
+            dir,
+            mirror,
+            manifest: ShortcutBackupManifest {
+                id: String::new(),
+                created_at: now,
+                items: Vec::new(),
+                total_bytes: 0,
+            },
+            backed: HashSet::new(),
+        }
+    }
+
+    fn backup_file(&mut self, item: &ProblemItem, path: &Path) -> std::io::Result<()> {
+        if self.manifest.id.is_empty() {
+            self.manifest.id = self.id.clone();
+        }
+        let key = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        if self.backed.contains(&key) {
+            return Ok(());
+        }
+        std::fs::create_dir_all(&self.mirror)?;
+        let stored = mirror_relative(path);
+        let destination = self.mirror.join(&stored);
+        if destination.starts_with(path) || path.starts_with(&destination) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "backup directory overlaps shortcut path",
+            ));
+        }
+        if let Some(parent) = destination.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(path, &destination)?;
+        let size = std::fs::metadata(&destination)?.len();
+        let sha256 = hash_file(&destination)?;
+        self.manifest.items.push(ShortcutBackupItem {
+            id: item.id.clone(),
+            original_path: path.to_path_buf(),
+            stored_path: Some(stored),
+            kind: "file",
+            size,
+            sha256: Some(sha256),
+            category: Some("shortcut".to_string()),
+        });
+        self.manifest.total_bytes = self.manifest.total_bytes.saturating_add(size);
+        self.persist()?;
+        self.backed.insert(key);
+        Ok(())
+    }
+
+    fn persist(&self) -> std::io::Result<()> {
+        std::fs::create_dir_all(&self.dir)?;
+        let json = serde_json::to_vec_pretty(&self.manifest)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+        let target = self.dir.join("manifest.json");
+        let temp = self.dir.join("manifest.json.tmp");
+        std::fs::write(&temp, json)?;
+        std::fs::rename(&temp, &target)?;
+        Ok(())
+    }
+
+    fn finish(self) -> std::io::Result<String> {
+        self.persist()?;
+        Ok(self.id)
+    }
+}
+
+fn mirror_relative(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::Prefix(prefix) => {
+                out.push(sanitize_file_name(&prefix.as_os_str().to_string_lossy()));
+            }
+            Component::RootDir | Component::CurDir => {}
+            Component::ParentDir => out.push("__parent__"),
+            Component::Normal(part) => {
+                out.push(sanitize_file_name(&part.to_string_lossy()));
+            }
+        }
+    }
+    if out.as_os_str().is_empty() {
+        out.push("shortcut");
+    }
+    out
+}
+
+fn validate_shortcut_delete_target(path: &Path) -> std::io::Result<()> {
+    if path.components().any(|c| matches!(c, Component::ParentDir)) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "refusing shortcut path containing '..'",
+        ));
+    }
+    let meta = std::fs::symlink_metadata(path)?;
+    if meta.file_type().is_symlink() || is_reparse_point(&meta) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "refusing symlink/reparse point shortcut",
+        ));
+    }
+    if !meta.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "shortcut target is not a regular file",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn is_reparse_point(meta: &std::fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+    meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+}
+
+#[cfg(not(windows))]
+fn is_reparse_point(_meta: &std::fs::Metadata) -> bool {
+    false
+}
+
 fn shortcut_roots(ctx: &ScanContext) -> Vec<PathBuf> {
-    #[cfg(windows)]
-    let _ = ctx;
     let mut roots = Vec::new();
     #[cfg(windows)]
     {
-        if let Some(profile) = std::env::var_os("USERPROFILE") {
-            let profile = PathBuf::from(profile);
-            roots.push(profile.join("Desktop"));
-            if let Some(appdata) = std::env::var_os("APPDATA") {
-                let appdata = PathBuf::from(appdata);
+        if ctx.paths.is_native() {
+            if let Some(profile) = std::env::var_os("USERPROFILE").filter(|v| !v.is_empty()) {
+                let profile = PathBuf::from(profile);
+                roots.push(profile.join("Desktop"));
+                if let Some(appdata) = std::env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+                    let appdata = PathBuf::from(appdata);
+                    roots.push(appdata.join("Microsoft/Windows/Start Menu"));
+                    roots.push(appdata.join("Microsoft/Internet Explorer/Quick Launch"));
+                }
+            }
+            if let Some(program_data) = std::env::var_os("PROGRAMDATA").filter(|v| !v.is_empty()) {
+                roots.push(
+                    PathBuf::from(program_data).join("Microsoft/Windows/Start Menu/Programs"),
+                );
+            }
+        } else {
+            roots.push(ctx.paths.data_dir.join("shortcuts"));
+            roots.push(ctx.paths.user_profile.join("Desktop"));
+            let profile_roaming = ctx.paths.user_profile.join("AppData/Roaming");
+            roots.push(profile_roaming.join("Microsoft/Windows/Start Menu"));
+            roots.push(profile_roaming.join("Microsoft/Internet Explorer/Quick Launch"));
+            if let Some(appdata) = ctx.paths.data_dir.parent() {
                 roots.push(appdata.join("Microsoft/Windows/Start Menu"));
                 roots.push(appdata.join("Microsoft/Internet Explorer/Quick Launch"));
             }
-        }
-        if let Some(program_data) = std::env::var_os("PROGRAMDATA") {
-            roots.push(PathBuf::from(program_data).join("Microsoft/Windows/Start Menu/Programs"));
+            roots.push(
+                ctx.paths
+                    .common_app_data
+                    .join("Microsoft/Windows/Start Menu/Programs"),
+            );
         }
     }
     #[cfg(not(windows))]
@@ -673,5 +892,84 @@ mod tests {
         let fix = scanner.fix(&r.items, &fctx).unwrap();
         assert_eq!(fix.fixed, 1);
         assert!(file.exists());
+    }
+
+    #[test]
+    fn live_fix_backs_up_deleted_shortcut_and_fails_closed_on_unwritable_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let shortcuts = dir.path().join("shortcuts");
+        std::fs::create_dir_all(&shortcuts).unwrap();
+        let file = shortcuts.join("bad.lnk");
+        make_lnk(&file, r"C:\NoSuchDir\missing.exe");
+        let original = std::fs::read(&file).unwrap();
+
+        let scanner = ShortcutScanner::default();
+        let scan = scanner.scan(&ctx(dir.path())).unwrap();
+        assert_eq!(scan.items.len(), 1);
+
+        // Unwritable backup_dir (a regular file) must fail closed and keep the shortcut.
+        let bad_backup = dir.path().join("not-a-dir");
+        std::fs::write(&bad_backup, b"file").unwrap();
+        let mut fail_ctx =
+            FixContext::new(AppPaths::discover(), AppConfig::default(), Edition::Free);
+        fail_ctx.dry_run = false;
+        fail_ctx.backup = true;
+        fail_ctx.backup_dir = bad_backup;
+        let failed = scanner.fix(&scan.items, &fail_ctx).unwrap();
+        assert_eq!(failed.fixed, 0);
+        assert_eq!(failed.failed, 1);
+        assert!(
+            file.exists(),
+            "shortcut must not be deleted when backup fails"
+        );
+
+        // Valid backup_dir copies the shortcut and writes a Rescue-compatible manifest.json.
+        let backup_dir = dir.path().join("backups");
+        let mut ok_ctx = FixContext::new(AppPaths::discover(), AppConfig::default(), Edition::Free);
+        ok_ctx.dry_run = false;
+        ok_ctx.backup = true;
+        ok_ctx.backup_dir = backup_dir.clone();
+        let ok = scanner.fix(&scan.items, &ok_ctx).unwrap();
+        assert_eq!(ok.fixed, 1);
+        assert_eq!(ok.failed, 0);
+        assert!(!file.exists());
+        let backup_id = ok.backup_id.expect("shortcut backup_id");
+        let manifest_path = backup_dir.join(&backup_id).join("manifest.json");
+        assert!(manifest_path.is_file());
+        let manifest: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+        let stored = manifest["items"][0]["stored_path"].as_str().unwrap();
+        let backed_bytes =
+            std::fs::read(backup_dir.join(&backup_id).join("mirror").join(stored)).unwrap();
+        assert_eq!(backed_bytes, original);
+    }
+
+    #[test]
+    fn non_native_shortcut_roots_stay_inside_app_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let paths = AppPaths {
+            install_dir: root.join("install"),
+            data_dir: root.join("appdata"),
+            local_low_dir: root.join("locallow"),
+            common_app_data: root.join("programdata"),
+            program_files: root.join("program-files"),
+            program_files_x86: root.join("program-files-x86"),
+            windows_dir: root.join("windows"),
+            temp_dir: root.join("temp"),
+            user_profile: root.join("user"),
+        };
+        assert!(!paths.is_native());
+        std::fs::create_dir_all(paths.user_profile.join("Desktop")).unwrap();
+        let scan_ctx = ScanContext::new(paths, AppConfig::default(), Edition::Free);
+        let roots = shortcut_roots(&scan_ctx);
+        assert!(!roots.is_empty());
+        for r in roots {
+            assert!(
+                r.starts_with(root),
+                "shortcut root escaped sandbox: {}",
+                r.display()
+            );
+        }
     }
 }

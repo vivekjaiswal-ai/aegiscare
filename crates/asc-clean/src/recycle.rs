@@ -42,23 +42,20 @@ pub fn default_bin_root(paths: &AppPaths) -> PathBuf {
 /// Recycle-bin roots that belong to the current platform layout.
 pub fn bin_roots(paths: &AppPaths) -> Vec<PathBuf> {
     #[cfg(windows)]
-    {
-        paths
+    if paths.is_native() {
+        return paths
             .fixed_drives()
             .into_iter()
             .map(|drive| paths.drive_root(&drive).join("$Recycle.Bin"))
-            .collect()
+            .collect();
     }
-    #[cfg(not(windows))]
-    {
-        vec![default_bin_root(paths)]
-    }
+    vec![default_bin_root(paths)]
 }
 
 /// Total bytes currently waiting in the bin(s).
 pub fn query_size(paths: &AppPaths) -> u64 {
     #[cfg(windows)]
-    {
+    if paths.is_native() {
         let mut total = 0u64;
         for drive in paths.fixed_drives() {
             total = total.saturating_add(query_root(&paths.drive_root(&drive)));
@@ -68,12 +65,9 @@ pub fn query_size(paths: &AppPaths) -> u64 {
             // not enumerated by `fixed_drives`.
             total = query_all_windows();
         }
-        total
+        return total;
     }
-    #[cfg(not(windows))]
-    {
-        query_root(&default_bin_root(paths))
-    }
+    directory_size(&default_bin_root(paths))
 }
 
 /// Size of a single bin root. On Windows `root` may be either a drive root
@@ -89,10 +83,21 @@ pub fn query_root(root: &Path) -> u64 {
     }
 }
 
+/// Size of a single bin root, respecting non-native `AppPaths` isolation.
+pub fn query_root_for(paths: &AppPaths, root: &Path) -> u64 {
+    #[cfg(windows)]
+    if paths.is_native() {
+        return query_windows(&shell_root(root)).unwrap_or(0);
+    }
+    #[cfg(not(windows))]
+    let _ = paths;
+    directory_size(root)
+}
+
 /// Empty all bins and return the number of bytes that were freed.
 pub fn empty(paths: &AppPaths) -> Result<u64> {
     #[cfg(windows)]
-    {
+    if paths.is_native() {
         let mut total = 0u64;
         let mut errors = Vec::new();
         for drive in paths.fixed_drives() {
@@ -101,19 +106,16 @@ pub fn empty(paths: &AppPaths) -> Result<u64> {
                 Err(err) => errors.push(err.to_string()),
             }
         }
-        if errors.is_empty() {
+        return if errors.is_empty() {
             Ok(total)
         } else {
             Err(AscError::Other(format!(
                 "failed to empty recycle bin: {}",
                 errors.join("; ")
             )))
-        }
+        };
     }
-    #[cfg(not(windows))]
-    {
-        empty_root(&default_bin_root(paths))
-    }
+    empty_simulated(&default_bin_root(paths))
 }
 
 /// Empty one bin root and return the number of bytes that were freed.
@@ -126,6 +128,17 @@ pub fn empty_root(root: &Path) -> Result<u64> {
     {
         empty_simulated(root)
     }
+}
+
+/// Empty one bin root, using the simulated filesystem bin when `!paths.is_native()`.
+pub fn empty_root_for(paths: &AppPaths, root: &Path) -> Result<u64> {
+    #[cfg(windows)]
+    if paths.is_native() {
+        return empty_windows(&shell_root(root));
+    }
+    #[cfg(not(windows))]
+    let _ = paths;
+    empty_simulated(root)
 }
 
 #[cfg(windows)]
@@ -204,18 +217,115 @@ fn empty_windows(root: &Path) -> Result<u64> {
     })
 }
 
-#[cfg(not(windows))]
+fn is_reparse_point(metadata: &std::fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = metadata;
+        false
+    }
+}
+
+fn is_recognized_trash_root(root: &Path) -> bool {
+    if root.as_os_str().is_empty()
+        || !root.is_absolute()
+        || root.parent().is_none()
+        || root
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return false;
+    }
+    let normalized = root
+        .to_string_lossy()
+        .replace('\\', "/")
+        .trim_end_matches('/')
+        .to_ascii_lowercase();
+    if normalized.is_empty() || normalized == "/" {
+        return false;
+    }
+    const FORBIDDEN_EXACT: &[&str] = &[
+        "/",
+        "/bin",
+        "/sbin",
+        "/usr",
+        "/etc",
+        "/lib",
+        "/lib64",
+        "/boot",
+        "/dev",
+        "/proc",
+        "/sys",
+        "/var",
+        "/home",
+        "/root",
+        "/tmp",
+        "/opt",
+        "/system",
+        "/library",
+        "/applications",
+    ];
+    if FORBIDDEN_EXACT.contains(&normalized.as_str()) {
+        return false;
+    }
+    let segments: Vec<&str> = normalized.split('/').filter(|s| !s.is_empty()).collect();
+    if segments.is_empty() {
+        return false;
+    }
+    let last = segments[segments.len() - 1];
+    let prev = segments
+        .len()
+        .checked_sub(2)
+        .map(|i| segments[i])
+        .unwrap_or("");
+    last == "recycle-bin"
+        || prev == "recycle-bin"
+        || last == ".trash"
+        || last == "$recycle.bin"
+        || (prev == "trash" && last == "files")
+}
+
+fn freedesktop_trash_info_dir(root: &Path) -> Option<PathBuf> {
+    let is_files = root.file_name().is_some_and(|n| n == "files");
+    let parent = root.parent()?;
+    let is_trash = parent.file_name().is_some_and(|n| n == "Trash");
+    if !(is_files && is_trash) {
+        return None;
+    }
+    let info = parent.join("info");
+    let meta = std::fs::symlink_metadata(&info).ok()?;
+    if meta.is_dir() && !meta.file_type().is_symlink() && !is_reparse_point(&meta) {
+        Some(info)
+    } else {
+        None
+    }
+}
+
 fn empty_simulated(root: &Path) -> Result<u64> {
-    if root.as_os_str().is_empty() || root.parent().is_none() {
+    if !is_recognized_trash_root(root) {
         return Err(AscError::InvalidData(format!(
-            "refusing to empty suspicious recycle-bin path {}",
+            "refusing to empty non-trash/non-sandbox path {}",
             root.display()
         )));
+    }
+    if let Ok(meta) = std::fs::symlink_metadata(root) {
+        if meta.file_type().is_symlink() || is_reparse_point(&meta) {
+            return Err(AscError::Permission(format!(
+                "refusing to empty symlink/reparse point {}",
+                root.display()
+            )));
+        }
     }
     let before = directory_size(root);
     if !root.exists() {
         return Ok(0);
     }
+    let trash_info = freedesktop_trash_info_dir(root);
     let entries = std::fs::read_dir(root).map_err(|e| AscError::io(root, e))?;
     let mut errors = Vec::new();
     for entry in entries {
@@ -227,6 +337,7 @@ fn empty_simulated(root: &Path) -> Result<u64> {
             }
         };
         let path = entry.path();
+        let file_name = entry.file_name();
         let result = match entry.file_type() {
             Ok(file_type) if file_type.is_dir() && !file_type.is_symlink() => {
                 std::fs::remove_dir_all(&path)
@@ -235,6 +346,24 @@ fn empty_simulated(root: &Path) -> Result<u64> {
         };
         if let Err(err) = result {
             errors.push(format!("{}: {err}", path.display()));
+            continue;
+        }
+        if let Some(info_dir) = &trash_info {
+            let mut info_name = file_name;
+            info_name.push(".trashinfo");
+            let info_path = info_dir.join(info_name);
+            if let Ok(info_meta) = std::fs::symlink_metadata(&info_path) {
+                if info_meta.is_file()
+                    && !info_meta.file_type().is_symlink()
+                    && !is_reparse_point(&info_meta)
+                {
+                    if let Err(err) = std::fs::remove_file(&info_path) {
+                        if err.kind() != std::io::ErrorKind::NotFound {
+                            errors.push(format!("{}: {err}", info_path.display()));
+                        }
+                    }
+                }
+            }
         }
     }
     // Keep the simulated bin available for the next scan.
@@ -249,7 +378,6 @@ fn empty_simulated(root: &Path) -> Result<u64> {
     }
 }
 
-#[cfg(not(windows))]
 fn directory_size(root: &Path) -> u64 {
     let Ok(metadata) = std::fs::symlink_metadata(root) else {
         return 0;
@@ -285,7 +413,7 @@ fn directory_size(root: &Path) -> u64 {
     total
 }
 
-#[cfg(all(test, not(windows)))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -295,9 +423,66 @@ mod tests {
         let bin = dir.path().join("recycle-bin");
         std::fs::create_dir_all(&bin).unwrap();
         std::fs::write(bin.join("deleted.txt"), b"12345").unwrap();
-        assert_eq!(query_root(&bin), 5);
-        assert_eq!(empty_root(&bin).unwrap(), 5);
-        assert_eq!(query_root(&bin), 0);
+        assert_eq!(directory_size(&bin), 5);
+        assert_eq!(empty_simulated(&bin).unwrap(), 5);
+        assert_eq!(directory_size(&bin), 0);
         assert!(bin.is_dir());
+    }
+
+    #[test]
+    fn empty_simulated_cleans_freedesktop_trashinfo_and_rejects_non_trash_roots() {
+        let dir = tempfile::tempdir().unwrap();
+        let trash_files = dir.path().join("Trash").join("files");
+        let trash_info = dir.path().join("Trash").join("info");
+        std::fs::create_dir_all(&trash_files).unwrap();
+        std::fs::create_dir_all(&trash_info).unwrap();
+        std::fs::write(trash_files.join("note.txt"), b"hello").unwrap();
+        std::fs::write(
+            trash_info.join("note.txt.trashinfo"),
+            b"[Trash Info]\nPath=/tmp/note.txt\n",
+        )
+        .unwrap();
+        std::fs::write(
+            trash_info.join("unrelated.txt.trashinfo"),
+            b"[Trash Info]\nPath=/tmp/unrelated.txt\n",
+        )
+        .unwrap();
+
+        assert_eq!(empty_simulated(&trash_files).unwrap(), 5);
+        assert!(!trash_files.join("note.txt").exists());
+        assert!(!trash_info.join("note.txt.trashinfo").exists());
+        assert!(trash_info.join("unrelated.txt.trashinfo").exists());
+
+        let unsafe_dir = dir.path().join("Documents");
+        std::fs::create_dir_all(&unsafe_dir).unwrap();
+        std::fs::write(unsafe_dir.join("keep.txt"), b"keep").unwrap();
+        assert!(empty_simulated(&unsafe_dir).is_err());
+        assert!(unsafe_dir.join("keep.txt").exists());
+    }
+
+    #[test]
+    fn non_native_app_paths_isolate_recycle_bin_queries_and_roots() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let paths = AppPaths {
+            install_dir: root.join("install"),
+            data_dir: root.join("appdata"),
+            local_low_dir: root.join("locallow"),
+            common_app_data: root.join("programdata"),
+            program_files: root.join("program-files"),
+            program_files_x86: root.join("program-files-x86"),
+            windows_dir: root.join("windows"),
+            temp_dir: root.join("temp"),
+            user_profile: root.join("user"),
+        };
+        assert!(!paths.is_native());
+        let expected_bin = root.join("recycle-bin");
+        assert_eq!(bin_roots(&paths), vec![expected_bin.clone()]);
+        std::fs::create_dir_all(&expected_bin).unwrap();
+        std::fs::write(expected_bin.join("binned.txt"), b"abc").unwrap();
+        assert_eq!(query_size(&paths), 3);
+        assert_eq!(query_root_for(&paths, &expected_bin), 3);
+        assert_eq!(empty(&paths).unwrap(), 3);
+        assert_eq!(query_size(&paths), 0);
     }
 }

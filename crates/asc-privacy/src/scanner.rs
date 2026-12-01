@@ -218,16 +218,18 @@ impl PrivacyScanner {
 
         #[cfg(windows)]
         {
-            if self.options.scan_real_browsers {
+            if self.options.scan_real_browsers && ctx.paths.is_native() {
                 if let Some(rules) = rules {
                     for root in rules.windows_roots(&ctx.paths, false) {
                         detector.add_root(root);
                     }
                 } else {
                     let local = std::env::var_os("LOCALAPPDATA")
+                        .filter(|v| !v.is_empty())
                         .map(PathBuf::from)
                         .unwrap_or_else(|| ctx.paths.user_profile.join("AppData").join("Local"));
                     let roaming = std::env::var_os("APPDATA")
+                        .filter(|v| !v.is_empty())
                         .map(PathBuf::from)
                         .unwrap_or_else(|| ctx.paths.user_profile.join("AppData").join("Roaming"));
                     for root in chromium_roots(Some(&local), Some(&roaming), false) {
@@ -242,7 +244,7 @@ impl PrivacyScanner {
 
         #[cfg(target_os = "macos")]
         {
-            if self.options.scan_real_browsers {
+            if self.options.scan_real_browsers && ctx.paths.is_native() {
                 let home = std::env::var_os("HOME")
                     .map(PathBuf::from)
                     .unwrap_or_else(|| ctx.paths.user_profile.clone());
@@ -254,7 +256,7 @@ impl PrivacyScanner {
 
         #[cfg(all(not(windows), not(target_os = "macos")))]
         {
-            if self.options.scan_real_browsers {
+            if self.options.scan_real_browsers && ctx.paths.is_native() {
                 let home = std::env::var_os("HOME")
                     .map(PathBuf::from)
                     .unwrap_or_else(|| ctx.paths.user_profile.clone());
@@ -547,11 +549,13 @@ fn windows_bases(ctx: &ScanContext, sim_roots: &[PathBuf]) -> Vec<(PathBuf, Path
     let mut bases: Vec<(PathBuf, PathBuf)> = Vec::new();
 
     #[cfg(windows)]
-    {
+    if ctx.paths.is_native() {
         let local = std::env::var_os("LOCALAPPDATA")
+            .filter(|v| !v.is_empty())
             .map(PathBuf::from)
             .unwrap_or_else(|| ctx.paths.user_profile.join("AppData").join("Local"));
         let roaming = std::env::var_os("APPDATA")
+            .filter(|v| !v.is_empty())
             .map(PathBuf::from)
             .unwrap_or_else(|| ctx.paths.user_profile.join("AppData").join("Roaming"));
         bases.push((roaming, local));
@@ -1182,5 +1186,69 @@ mod tests {
             Some("1")
         );
         assert!(locked_item.description.contains("currently running"));
+    }
+
+    #[test]
+    fn non_native_app_paths_ignore_host_windows_env_vars() {
+        use std::ffi::OsString;
+        use std::sync::Mutex;
+
+        static ENV_LOCK: Mutex<()> = Mutex::new(());
+        let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let saved: Vec<(&'static str, Option<OsString>)> = ["LOCALAPPDATA", "APPDATA", "HOME"]
+            .into_iter()
+            .map(|k| (k, std::env::var_os(k)))
+            .collect();
+
+        let dir = tempfile::tempdir().unwrap();
+        let host_fake = dir.path().join("host-env-leak");
+        std::env::set_var("LOCALAPPDATA", host_fake.join("Local"));
+        std::env::set_var("APPDATA", host_fake.join("Roaming"));
+        std::env::set_var("HOME", host_fake.join("Home"));
+
+        let sandbox = dir.path().join("sandbox");
+        let sim_paths = AppPaths {
+            install_dir: sandbox.join("install"),
+            data_dir: sandbox.join("appdata").join("AegisCare"),
+            local_low_dir: sandbox.join("locallow").join("AegisCare"),
+            common_app_data: sandbox.join("programdata"),
+            program_files: sandbox.join("program-files"),
+            program_files_x86: sandbox.join("program-files-x86"),
+            windows_dir: sandbox.join("windows"),
+            temp_dir: sandbox.join("temp"),
+            user_profile: sandbox.join("user"),
+        };
+        assert!(!sim_paths.is_native());
+
+        let scan_ctx = ScanContext::new(sim_paths, AppConfig::default(), Edition::Free);
+        let scanner = PrivacyScanner::with_options(PrivacyOptions {
+            scan_real_browsers: true,
+            include_windows_traces: true,
+            ..PrivacyOptions::default()
+        });
+        let sim_roots = scanner.effective_simulated_roots(&scan_ctx);
+        let bases = windows_bases(&scan_ctx, &sim_roots);
+        for (roaming, local) in &bases {
+            assert!(
+                !roaming.starts_with(&host_fake) && !local.starts_with(&host_fake),
+                "leaked host APPDATA/LOCALAPPDATA into non-native windows_bases: {bases:?}"
+            );
+        }
+
+        let detector = scanner.build_detector(&scan_ctx, None);
+        for root in detector.roots() {
+            assert!(
+                !root.path.starts_with(&host_fake),
+                "leaked host APPDATA/LOCALAPPDATA into detector: {}",
+                root.path.display()
+            );
+        }
+
+        for (k, v) in saved {
+            match v {
+                Some(v) => std::env::set_var(k, v),
+                None => std::env::remove_var(k),
+            }
+        }
     }
 }

@@ -50,7 +50,7 @@ jobs:
         run: cargo run -p asc-gui -- --headless
 
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Shell syntax
         run: |

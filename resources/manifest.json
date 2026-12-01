@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generator": "xtask 1.0.0",
-  "generated_at": "2026-11-26T22:50:08Z",
+  "generated_at": "2026-12-01T08:39:26Z",
   "product_version": "1.0.0",
   "source_root": "builtin:xtask (original ASC-RS content; no proprietary assets)",
   "files": [
@@ -64,8 +64,8 @@
     {
       "path": "Update/Update.ini",
       "source": "builtin:xtask/Update/Update.ini",
-      "bytes": 838,
-      "sha256": "df11ba8266e2929a1e588d19254b8a9957d3aaa1e2e53bcbe4d95daac34edc8d",
+      "bytes": 834,
+      "sha256": "d710cf05b2df7fe17506fe3a213ed5c078216cf7636e19a94c10781c440ca77c",
       "kind": "update",
       "read_only": false
     },
@@ -152,8 +152,8 @@
     {
       "path": "rules/junk.json",
       "source": "resources/rules/junk.json",
-      "bytes": 26943,
-      "sha256": "f1dd26f862001480dc245efbf29bad926ca4b2f473749e85eb3cd710f0851fda",
+      "bytes": 26985,
+      "sha256": "86e5ad5b595c706d27e3264e24a7872d718f5e46576cf3858b2e6e770215409e",
       "kind": "rules",
       "read_only": false
     },

@@ -291,7 +291,11 @@ impl IpcServer {
             if !peer_authorized
                 && matches!(
                     message.command,
-                    IpcCommand::Exit | IpcCommand::FixStart { .. }
+                    IpcCommand::AutoClean { .. }
+                        | IpcCommand::ScanStart { .. }
+                        | IpcCommand::DataState { .. }
+                        | IpcCommand::FixStart { .. }
+                        | IpcCommand::Exit
                 )
             {
                 continue;
@@ -1345,6 +1349,38 @@ mod tests {
             .encode()
             .unwrap(),
         );
+        decoder.push(
+            &IpcMessage::new(
+                3,
+                IpcCommand::AutoClean {
+                    reason: "unauth".into(),
+                },
+            )
+            .encode()
+            .unwrap(),
+        );
+        decoder.push(
+            &IpcMessage::new(
+                4,
+                IpcCommand::ScanStart {
+                    modules: vec!["wmJunkFilesClean".into()],
+                    deep: false,
+                },
+            )
+            .encode()
+            .unwrap(),
+        );
+        decoder.push(
+            &IpcMessage::new(
+                5,
+                IpcCommand::DataState {
+                    key: "k".into(),
+                    value: "v".into(),
+                },
+            )
+            .encode()
+            .unwrap(),
+        );
         let mut out = Vec::new();
         let mut stats = ServeStats::default();
         let stopped = server
@@ -1352,7 +1388,10 @@ mod tests {
             .unwrap();
         assert!(!stopped);
         assert!(!stop.is_stopped());
+        assert_eq!(handler.auto_clean_requests(), 0);
+        assert!(handler.data_state().is_empty());
         assert!(handler.events().is_empty());
+        assert!(out.is_empty());
     }
 
     #[test]

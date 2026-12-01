@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-1.82-F97316?style=flat-square)](Cargo.toml)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows_|_Linux_|_macOS-0EA5E9?style=flat-square)](#cross-platform-support)
-[![Tests](https://img.shields.io/badge/Tests-696_Passing-22C55E?style=flat-square)](#verification--tests)
+[![Tests](https://img.shields.io/badge/Tests-710_Passing-22C55E?style=flat-square)](#verification--tests)
 
 **No license keys · No telemetry · No ads · No scareware · Dry-run by default · Instant Rescue Center undo**
 
@@ -84,18 +84,19 @@ Traditional PC cleaners and system utilities are often closed-source, bloated wi
 
 ### Comparison with Existing System Utilities
 
-| Feature / Capability | **AegisCare (Rust)** | IObit Advanced SystemCare | CCleaner | BleachBit |
+| Feature / Capability | AegisCare (Rust) | IObit Advanced SystemCare | CCleaner | BleachBit |
 |---|---|---|---|---|
-| **Open Source (MIT License)** | **Yes (100%)** | No (Proprietary) | No (Proprietary) | Yes (GPLv3) |
-| **Zero Ads, Telemetry & Paywalls** | **Yes — All features unlocked** | Upsells & PRO gates | Telemetry & PRO gates | Yes |
-| **Windows, Linux & macOS Support** | **All 3 OSes natively** | Windows only | Windows & macOS | Linux & Windows |
-| **UI Design** | **Modern Dark + Light Looking-Glass (`egui`)** | Legacy desktop skin | Heavy desktop UI | Minimal GTK |
-| **Dry-Run Default + Rescue Center Undo** | **Every clean, fix, registry & tweak backed up** | Partial Rescue Center | Registry `.reg` prompt | No restore vault |
-| **Full Process Smart Manager** | **Built-in (7-class smart tree, denylist, watchdog)** | Separate / limited | No | No |
-| **Encrypted Safe Folder & Quarantine** | **Built-in (ChaCha20-Poly1305 + PBKDF2-HMAC-SHA256)** | Paid / separate | No | Shredding only |
-| **Developer & Package Caches** | **`cargo`, `npm`, `pip`, `gradle`, `go`, Docker, `journald`, `apt`/`brew`** | Windows apps only | Limited | Custom winapp2 |
-| **OS / Library / Driver Update Audit** | **`winget`, `apt`, `dnf`, `brew`, `pip`, `npm`, `cargo`, `fwupdmgr`, `pnputil`** | Proprietary Updater PRO | Software Updater PRO | No |
-| **CLI + Automation Friendly** | **Full `aegis` CLI with `--json` & `--dry-run`** | GUI only | Limited CLI | CLI available |
+| **Open Source License** | Yes (MIT) | No (Proprietary) | No (Proprietary) | Yes (GPLv3) |
+| **Zero Ads, Telemetry & Paywalls** | Yes — All features unlocked | Upsells & PRO gates | Telemetry & PRO gates | Yes |
+| **Cross-Platform Support** | Windows, Linux & macOS (Linux verified; Win/macOS via CI) | Windows only | Windows & macOS | Linux & Windows (emerging macOS / FreeBSD) |
+| **UI Design** | Dark + Light Looking-Glass (`egui`) | Legacy desktop skin | Heavy desktop UI | Native GTK (dark mode) & experimental TUI |
+| **Dry-Run & Backup / Restore** | CLI `--dry-run` default; Rescue Center for files, quarantine, `.reg`, startup, hosts & sysctl | Partial Rescue Center | Registry `.reg` prompt | Preview mode; no restore vault |
+| **File Shredding & Free-Space Wiping** | File overwrite (no free-space/swap wipe) | File shredder | Drive wiper | File shredding + free-disk-space & swap wiping |
+| **Full Process Smart Manager** | Built-in (7-class tree, denylist, watchdog) | Separate / limited | No | No |
+| **Encrypted Safe Folder & Quarantine** | Built-in (ChaCha20-Poly1305 + PBKDF2-HMAC-SHA256) | Paid / separate | No | Shredding only |
+| **Developer & Package Caches** | `cargo`, `npm`, `pip`, `gradle`, `go`, Docker, `journald`, `apt`/`brew` | Windows apps only | Limited | Built-in CleanerML (`journald`, `apt`, `dnf`, `node_modules`) + winapp2 |
+| **OS / Library / Driver Update Audit** | `winget`, `apt`, `dnf`, `brew`, `pip`, `npm`, `cargo`, `fwupdmgr`, `pnputil` | Proprietary Updater PRO | Software Updater PRO | No |
+| **CLI + Automation Friendly** | `aegis` CLI with `--json` & `--dry-run` | GUI only | Limited CLI | Full CLI (`bleachbit_cli`) |
 
 ---
 
@@ -146,7 +147,7 @@ Traditional PC cleaners and system utilities are often closed-source, bloated wi
 
 ### Download Pre-Built Releases
 
-Grab installers and portable archives from [**GitHub Releases**](https://github.com/vivekjaiswal-ai/aegiscare/releases):
+> **Release Status**: Pre-built cross-platform binary releases (`v1.0.1`) are pending green Windows/macOS GitHub Actions CI. Check [**GitHub Releases**](https://github.com/vivekjaiswal-ai/aegiscare/releases) for published assets or [build from source](#build-from-source) below.
 
 | Platform | Standalone Native Binaries | Portable Package | Native Installer / Bundle |
 |---|---|---|---|
@@ -154,7 +155,7 @@ Grab installers and portable archives from [**GitHub Releases**](https://github.
 | **Linux (x86_64)** | `aegis-gui-linux-x86_64`, `aegis-cli-linux-x86_64` | `aegis-care-<ver>-linux-x86_64.AppImage` | `aegis-care-<ver>-linux-x86_64.tar.gz` |
 | **macOS (Universal)** | `aegis-gui-macos-universal`, `aegis-cli-macos-universal` | `aegis-care-<ver>-macos-universal.zip` | `aegis-care-<ver>-macos-universal.dmg` |
 
-Verify downloads anytime with `sha256sum -c SHA256SUMS`.
+Verify downloaded release archives anytime with `sha256sum -c SHA256SUMS`.
 
 ### Build from Source
 
@@ -221,7 +222,7 @@ ASC_INSTALL_DIR=$PWD/fixtures/windows-root/install \
 ## Verification & Tests
 
 ```bash
-# Formatting check + full 20-crate test suite (696 tests)
+# Formatting check + full 20-crate test suite (710 tests)
 cargo run -p xtask -- check
 
 # Strict lints across all workspace targets

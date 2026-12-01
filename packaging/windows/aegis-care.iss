@@ -21,7 +21,7 @@
 #define MyAppName "AegisCare"
 #define MyAppShortName "Aegis"
 #define MyAppPublisher "AegisCare contributors"
-#define MyAppURL "https://example.invalid/aegiscare"
+#define MyAppURL "https://github.com/vivekjaiswal-ai/aegiscare"
 #define MyAppExeName "aegis-gui.exe"
 #define MyCliExeName "aegis.exe"
 #define MyServiceExeName "AegisService.exe"
@@ -280,15 +280,18 @@ begin
     Format('description %s "%s"', [ServiceName, ServiceDescription]), '',
     SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-  if not Exec(ExpandConstant('{sys}\sc.exe'), 'start ' + ServiceName, '',
-      SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-    Log('Could not launch sc.exe to start ' + ServiceName)
-  else if (ResultCode <> 0) and (ResultCode <> 1056) then
+  if WizardIsTaskSelected('servicestart') then
   begin
-    Log(Format('sc start %s returned %d', [ServiceName, ResultCode]));
-    if not WizardSilent then
-      MsgBox('The service was registered but did not start. Start it from ' +
-        'Services or with: sc.exe start ' + ServiceName, mbInformation, MB_OK);
+    if not Exec(ExpandConstant('{sys}\sc.exe'), 'start ' + ServiceName, '',
+        SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      Log('Could not launch sc.exe to start ' + ServiceName)
+    else if (ResultCode <> 0) and (ResultCode <> 1056) then
+    begin
+      Log(Format('sc start %s returned %d', [ServiceName, ResultCode]));
+      if not WizardSilent then
+        MsgBox('The service was registered but did not start. Start it from ' +
+          'Services or with: sc.exe start ' + ServiceName, mbInformation, MB_OK);
+    end;
   end;
 end;
 

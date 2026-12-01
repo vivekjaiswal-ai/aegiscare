@@ -30,7 +30,6 @@ use asc_core::{AppPaths, AscError, Result, Risk};
 use serde::Deserialize;
 
 use crate::category::JunkCategory;
-#[cfg(not(windows))]
 use crate::recycle;
 
 /// What a rule matches at its root.
@@ -73,6 +72,9 @@ pub struct JunkRule {
     pub risk: Option<Risk>,
     /// Pack-provided user-facing explanation. `None` uses the category text.
     pub description: Option<String>,
+    /// True when the rule targets user-owned directories (e.g. `~/Downloads`)
+    /// and must require explicit opt-in/selection before scanning or deleting.
+    pub opt_in: bool,
 }
 
 impl JunkRule {
@@ -93,6 +95,7 @@ impl JunkRule {
             min_age: None,
             risk: None,
             description: None,
+            opt_in: false,
         }
     }
 
@@ -123,6 +126,11 @@ impl JunkRule {
 
     pub fn with_description(mut self, description: Option<String>) -> Self {
         self.description = description;
+        self
+    }
+
+    pub fn with_opt_in(mut self, opt_in: bool) -> Self {
+        self.opt_in = opt_in;
         self
     }
 
@@ -795,9 +803,12 @@ impl RuleBase {
 
 #[cfg(windows)]
 fn local_app_data(paths: &AppPaths) -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| paths.user_profile.join("AppData").join("Local"))
+    if paths.is_native() {
+        if let Some(dir) = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+            return PathBuf::from(dir);
+        }
+    }
+    paths.user_profile.join("AppData").join("Local")
 }
 
 #[cfg(not(windows))]
@@ -813,9 +824,12 @@ fn local_app_data(paths: &AppPaths) -> PathBuf {
 
 #[cfg(windows)]
 fn roaming_app_data(paths: &AppPaths) -> PathBuf {
-    std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| paths.user_profile.join("AppData").join("Roaming"))
+    if paths.is_native() {
+        if let Some(dir) = std::env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+            return PathBuf::from(dir);
+        }
+    }
+    paths.user_profile.join("AppData").join("Roaming")
 }
 
 #[cfg(not(windows))]
@@ -881,6 +895,7 @@ pub fn junk_rules(paths: &AppPaths) -> Vec<JunkRule> {
                 min_age: None,
                 risk: None,
                 description: None,
+                opt_in: false,
             });
         }
     }
@@ -1384,31 +1399,29 @@ pub(crate) fn native_junk_rules(paths: &AppPaths) -> Vec<JunkRule> {
 }
 
 fn recycle_rules(paths: &AppPaths) -> Vec<JunkRule> {
-    let mut rules = Vec::new();
     #[cfg(windows)]
-    {
-        for drive in paths.fixed_drives() {
-            let root = paths.drive_root(&drive).join("$Recycle.Bin");
-            rules.push(JunkRule::new(
-                format!("recycle_bin.{}", drive.trim_end_matches(':')),
-                JunkCategory::RecycleBin,
-                root,
-                JunkRuleKind::RecycleBin,
-            ));
-        }
+    if paths.is_native() {
+        return paths
+            .fixed_drives()
+            .into_iter()
+            .map(|drive| {
+                let root = paths.drive_root(&drive).join("$Recycle.Bin");
+                JunkRule::new(
+                    format!("recycle_bin.{}", drive.trim_end_matches(':')),
+                    JunkCategory::RecycleBin,
+                    root,
+                    JunkRuleKind::RecycleBin,
+                )
+            })
+            .collect();
     }
-    #[cfg(not(windows))]
-    {
-        // Linux build: a simulated bin below ASC_ROOT (see `recycle`).
-        let _ = paths.fixed_drives();
-        rules.push(JunkRule::new(
-            "recycle_bin.simulated",
-            JunkCategory::RecycleBin,
-            recycle::default_bin_root(paths),
-            JunkRuleKind::RecycleBin,
-        ));
-    }
-    rules
+    // Simulated / non-native builds keep a sandboxed recycle bin below ASC_ROOT.
+    vec![JunkRule::new(
+        "recycle_bin.simulated",
+        JunkCategory::RecycleBin,
+        recycle::default_bin_root(paths),
+        JunkRuleKind::RecycleBin,
+    )]
 }
 
 /// Expand `/`-separated relative segments, including `*` directory segments.
@@ -1531,6 +1544,7 @@ struct PackRule {
     risk: Option<Risk>,
     action: PackAction,
     description: Option<String>,
+    opt_in: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -1669,6 +1683,12 @@ impl JunkRules {
                     preferred
                 };
                 for template in templates {
+                    if cfg!(windows)
+                        && !paths.is_native()
+                        && spec.action == PackAction::EmptyRecycleBin
+                    {
+                        continue;
+                    }
                     let Some(root) = expand_template(paths, template) else {
                         continue;
                     };
@@ -1694,7 +1714,26 @@ impl JunkRules {
                             .description
                             .clone()
                             .or_else(|| category.description.clone()),
+                        opt_in: spec.opt_in,
                     });
+                }
+                if cfg!(windows) && !paths.is_native() && spec.action == PackAction::EmptyRecycleBin
+                {
+                    rules.push(
+                        JunkRule::new(
+                            spec.id.clone(),
+                            category.category,
+                            recycle::default_bin_root(paths),
+                            JunkRuleKind::RecycleBin,
+                        )
+                        .with_risk(spec.risk.or(category.risk))
+                        .with_description(
+                            spec.description
+                                .clone()
+                                .or_else(|| category.description.clone()),
+                        )
+                        .with_opt_in(spec.opt_in),
+                    );
                 }
             }
         }
@@ -1800,6 +1839,9 @@ fn expand_template(paths: &AppPaths, template: &str) -> Option<PathBuf> {
         return None;
     }
     let Some(anchor) = template_anchor(paths, template) else {
+        if !paths.is_native() && has_windows_drive(template) {
+            return None;
+        }
         return Some(normalized);
     };
     let escapes = template.split(['/', '\\']).any(|segment| segment == "..");
@@ -1896,6 +1938,8 @@ struct JunkRuleDoc {
     action: Option<String>,
     #[serde(default)]
     description: Option<String>,
+    #[serde(default)]
+    opt_in: bool,
 }
 
 fn parse_pack_document(document: JunkPackDoc, path: &Path) -> Result<Vec<PackCategory>> {
@@ -2013,6 +2057,7 @@ fn parse_pack_document(document: JunkPackDoc, path: &Path) -> Result<Vec<PackCat
                 risk,
                 action,
                 description: rule.description,
+                opt_in: rule.opt_in,
             });
         }
         categories.push(PackCategory {
@@ -2535,6 +2580,42 @@ mod tests {
             assert!(
                 error.contains(expected),
                 "case {name:?}: expected {expected:?} in {error:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn non_native_app_paths_stay_isolated_from_host_env_and_drive_literals() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = fixture_paths(dir.path());
+        assert!(!paths.is_native());
+
+        let builtin = junk_rules(&paths);
+        for rule in &builtin {
+            assert!(
+                rule.root.starts_with(dir.path()),
+                "builtin rule {} escaped sandbox: {}",
+                rule.id,
+                rule.root.display()
+            );
+        }
+
+        let pack = JunkRules::load(repo_rules_dir().join(JUNK_PACK_FILE)).unwrap();
+        let pack_rules = pack.rules(&paths);
+        assert!(
+            pack_rules
+                .iter()
+                .find(|r| r.id == "installers.downloads")
+                .is_some_and(|r| r.opt_in),
+            "installers.downloads must require opt-in"
+        );
+        for rule in &pack_rules {
+            let root_str = rule.root.to_string_lossy();
+            assert!(
+                !root_str.starts_with("C:") && !root_str.starts_with("D:"),
+                "pack rule {} leaked drive literal: {}",
+                rule.id,
+                rule.root.display()
             );
         }
     }

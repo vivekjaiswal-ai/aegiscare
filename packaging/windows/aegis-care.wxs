@@ -55,7 +55,7 @@
     <Property Id="ARPPRODUCTICON" Value="AegisIcon" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <Property Id="ARPCOMMENTS" Value="Offline system care for Windows. No licence or activation required." />
-    <Property Id="ARPHELPLINK" Value="https://example.invalid/aegiscare" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/vivekjaiswal-ai/aegiscare" />
     <Property Id="ARPNOREPAIR" Value="1" />
 
     <LaunchCondition

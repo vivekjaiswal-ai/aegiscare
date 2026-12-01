@@ -398,8 +398,9 @@
           "age_days": 30,
           "max_depth": 1,
           "risk": "Medium",
+          "opt_in": true,
           "action": "DeleteFile",
-          "description": "Old setup packages in Downloads. Reported as medium risk because the user may still want the installer; archives are not touched."
+          "description": "Old setup packages in Downloads. Opt-in only and reported as medium risk because the user may still want the installer; archives are not touched."
         }
       ]
     },

@@ -31,6 +31,8 @@ pub struct JunkScanOptions {
     pub categories: Vec<JunkCategory>,
     /// Include the recycle bin aggregate items.
     pub include_recycle_bin: bool,
+    /// Include opt-in rules (such as `installers.downloads` in `~/Downloads`).
+    pub include_opt_in: bool,
 }
 
 impl Default for JunkScanOptions {
@@ -42,6 +44,7 @@ impl Default for JunkScanOptions {
             min_size: 0,
             categories: Vec::new(),
             include_recycle_bin: true,
+            include_opt_in: false,
         }
     }
 }
@@ -74,6 +77,11 @@ impl JunkScanOptions {
 
     pub fn without_recycle_bin(mut self) -> Self {
         self.include_recycle_bin = false;
+        self
+    }
+
+    pub fn with_opt_in(mut self, include_opt_in: bool) -> Self {
+        self.include_opt_in = include_opt_in;
         self
     }
 }
@@ -224,7 +232,7 @@ impl JunkScanner {
                 self.consider_directory(rule, root, protected, items, ignored);
             }
             JunkRuleKind::RecycleBin => {
-                let size = recycle::query_root(root);
+                let size = recycle::query_root_for(&ctx.paths, root);
                 if size == 0 {
                     return;
                 }
@@ -520,6 +528,9 @@ impl ScanModule for JunkScanner {
             if !self.options.include_recycle_bin && rule.kind == JunkRuleKind::RecycleBin {
                 continue;
             }
+            if rule.opt_in && !self.options.include_opt_in {
+                continue;
+            }
             // An Ignore.ini entry for the whole category skips every rule.
             if ignored(&rule.category.ignore_id()) {
                 continue;
@@ -751,14 +762,14 @@ pub(crate) fn canonical_or_normalized(path: &Path) -> PathBuf {
         .unwrap_or_else(|_| normalize(path))
 }
 
-fn modified_age(meta: &fs::Metadata, now: SystemTime) -> Option<Duration> {
+pub(crate) fn modified_age(meta: &fs::Metadata, now: SystemTime) -> Option<Duration> {
     meta.modified()
         .ok()
         .or_else(|| meta.created().ok())
         .and_then(|modified| now.duration_since(modified).ok())
 }
 
-fn old_enough(age: Option<Duration>, min_age: Option<Duration>) -> bool {
+pub(crate) fn old_enough(age: Option<Duration>, min_age: Option<Duration>) -> bool {
     match min_age {
         None => true,
         Some(min) => age.map(|age| age >= min).unwrap_or(false),

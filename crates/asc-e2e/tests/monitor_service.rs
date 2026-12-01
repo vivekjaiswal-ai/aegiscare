@@ -139,6 +139,8 @@ fn scheduler_runs_due_jobs_once_and_persists_state() {
 fn service_foreground_tick_writes_state_jobs_and_history() {
     let temp = tempfile::tempdir().unwrap();
     let config = ServiceConfig {
+        auto_care: true,
+        auto_clean: true,
         auto_ram_clean: false,
         ..ServiceConfig::new(temp.path())
     };

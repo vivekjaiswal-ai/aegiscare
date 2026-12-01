@@ -184,7 +184,7 @@ impl StartupKnownRules {
 
     fn expand(&self, value: &str) -> String {
         match &self.paths {
-            Some(paths) => paths.expand(value).to_string_lossy().into_owned(),
+            Some(paths) => crate::util::expand_env(paths, value),
             None => expand_common(value),
         }
     }
@@ -450,5 +450,75 @@ mod tests {
             r"C:\Windows\System32\svchost.exe",
             Path::new(r"C:\Users\me\svchost.exe")
         ));
+    }
+
+    #[test]
+    fn non_native_app_paths_isolate_startup_rule_expansion() {
+        use std::ffi::OsString;
+        use std::sync::Mutex;
+
+        static ENV_LOCK: Mutex<()> = Mutex::new(());
+        let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let saved: Vec<(&'static str, Option<OsString>)> = [
+            "LOCALAPPDATA",
+            "APPDATA",
+            "USERPROFILE",
+            "TEMP",
+            "SystemRoot",
+        ]
+        .into_iter()
+        .map(|k| (k, std::env::var_os(k)))
+        .collect();
+
+        let dir = tempfile::tempdir().unwrap();
+        let host_fake = dir.path().join("host-env-leak");
+        std::env::set_var("LOCALAPPDATA", host_fake.join("Local"));
+        std::env::set_var("APPDATA", host_fake.join("Roaming"));
+        std::env::set_var("USERPROFILE", host_fake.join("User"));
+        std::env::set_var("TEMP", host_fake.join("Temp"));
+        std::env::set_var("SystemRoot", host_fake.join("Windows"));
+
+        let sandbox = dir.path().join("sandbox");
+        let sim_paths = AppPaths {
+            install_dir: sandbox.join("install"),
+            data_dir: sandbox.join("appdata").join("AegisCare"),
+            local_low_dir: sandbox.join("locallow").join("AegisCare"),
+            common_app_data: sandbox.join("programdata"),
+            program_files: sandbox.join("program-files"),
+            program_files_x86: sandbox.join("program-files-x86"),
+            windows_dir: sandbox.join("windows"),
+            temp_dir: sandbox.join("temp"),
+            user_profile: sandbox.join("user"),
+        };
+        assert!(!sim_paths.is_native());
+
+        let rules = StartupKnownRules::load_file(repository_pack_path())
+            .unwrap()
+            .with_paths(&sim_paths);
+        for var in [
+            "%LOCALAPPDATA%/App/app.exe",
+            "%APPDATA%/App/app.exe",
+            "%USERPROFILE%/App/app.exe",
+            "%TEMP%/app.exe",
+            "%WINDIR%/System32/svchost.exe",
+            "%SystemRoot%/System32/svchost.exe",
+        ] {
+            let expanded = rules.expand(var);
+            assert!(
+                expanded.starts_with(&*sandbox.to_string_lossy()),
+                "expansion of {var} escaped sandbox: {expanded}"
+            );
+            assert!(
+                !expanded.contains("host-env-leak"),
+                "expansion of {var} leaked host env: {expanded}"
+            );
+        }
+
+        for (k, v) in saved {
+            match v {
+                Some(v) => std::env::set_var(k, v),
+                None => std::env::remove_var(k),
+            }
+        }
     }
 }

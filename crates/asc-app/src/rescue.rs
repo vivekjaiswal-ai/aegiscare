@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum BackupKind {
     FileBundle,
+    PrivacyBundle,
     Quarantine,
     RegistryReg,
     StartupJson,
@@ -27,6 +28,7 @@ impl BackupKind {
     pub fn label(self) -> &'static str {
         match self {
             Self::FileBundle => "Clean backup",
+            Self::PrivacyBundle => "Privacy backup",
             Self::Quarantine => "Malware quarantine",
             Self::RegistryReg => "Registry backup",
             Self::StartupJson => "Startup backup",
@@ -155,6 +157,67 @@ impl RescueManager {
                         bytes: manifest.total_bytes,
                         path,
                         restorable: true,
+                    });
+                }
+            }
+        }
+
+        // 1b. Privacy sweep bundles (`<backup_dir>/privacy/<id>/manifest.json`).
+        let privacy_root = self.backup_dir.join(asc_privacy::BACKUP_SUBDIR);
+        if let Ok(read_dir) = fs::read_dir(&privacy_root) {
+            for dir_entry in read_dir.flatten() {
+                let path = dir_entry.path();
+                let Ok(meta) = fs::symlink_metadata(&path) else {
+                    continue;
+                };
+                if !meta.is_dir() || meta.file_type().is_symlink() {
+                    continue;
+                }
+                let manifest_path = path.join("manifest.json");
+                let Ok(raw) = fs::read_to_string(&manifest_path) else {
+                    continue;
+                };
+                let Ok(manifest) = serde_json::from_str::<asc_privacy::PrivacyBackupManifest>(&raw)
+                else {
+                    continue;
+                };
+                let Some(folder_name) = path.file_name().map(|n| n.to_string_lossy().into_owned())
+                else {
+                    continue;
+                };
+                if folder_name.is_empty() {
+                    continue;
+                }
+                let mut id = if !manifest.id.is_empty() && is_safe_single_segment(&manifest.id) {
+                    manifest.id.clone()
+                } else {
+                    folder_name.clone()
+                };
+                if seen_ids.contains(&id) {
+                    id = format!("privacy/{folder_name}");
+                }
+                let item_count = manifest.entries.len() as u64;
+                let total_bytes: u64 = manifest
+                    .entries
+                    .iter()
+                    .map(|e| {
+                        if e.bytes > 0 {
+                            e.bytes
+                        } else {
+                            dir_size(&e.backup_path, 0)
+                        }
+                    })
+                    .sum();
+                if seen_ids.insert(id.clone()) {
+                    entries.push(UnifiedBackupEntry {
+                        id,
+                        kind: BackupKind::PrivacyBundle,
+                        label: format!("Privacy backup · {item_count} item(s)"),
+                        created_at: Some(manifest.created_at),
+                        items: item_count,
+                        bytes: total_bytes,
+                        path,
+                        restorable: item_count > 0,
                     });
                 }
             }
@@ -333,6 +396,48 @@ impl RescueManager {
                             }
                             continue;
                         }
+                        if let Ok(manifest) =
+                            serde_json::from_str::<asc_optimize::SysctlBackupManifest>(&raw)
+                        {
+                            if seen_ids.insert(file_name.clone()) {
+                                let count = manifest.entries.len() as u64;
+                                entries.push(UnifiedBackupEntry {
+                                    id: file_name,
+                                    kind: BackupKind::SysctlBackup,
+                                    label: format!(
+                                        "Sysctl backup · {} ({} setting(s))",
+                                        manifest.profile, count
+                                    ),
+                                    created_at: Some(manifest.created_at),
+                                    items: count.max(1),
+                                    bytes,
+                                    path,
+                                    restorable: count > 0,
+                                });
+                            }
+                            continue;
+                        }
+                        if let Ok(manifest) =
+                            serde_json::from_str::<asc_optimize::LinuxKernelBackupManifest>(&raw)
+                        {
+                            if seen_ids.insert(file_name.clone()) {
+                                let count = manifest.entries.len() as u64;
+                                entries.push(UnifiedBackupEntry {
+                                    id: file_name,
+                                    kind: BackupKind::SysctlBackup,
+                                    label: format!(
+                                        "Kernel profile backup · {} ({} setting(s))",
+                                        manifest.profile, count
+                                    ),
+                                    created_at: Some(manifest.created_at),
+                                    items: count.max(1),
+                                    bytes,
+                                    path,
+                                    restorable: count > 0,
+                                });
+                            }
+                            continue;
+                        }
                     }
                     if lower.starts_with("sysctl") && seen_ids.insert(file_name.clone()) {
                         entries.push(UnifiedBackupEntry {
@@ -380,6 +485,15 @@ impl RescueManager {
                     continue;
                 };
                 let id = format!("sysctl/{file_name}");
+                let restorable = path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+                    && fs::read_to_string(&path).is_ok_and(|raw| {
+                        serde_json::from_str::<asc_optimize::SysctlBackupManifest>(&raw).is_ok()
+                            || serde_json::from_str::<asc_optimize::LinuxKernelBackupManifest>(&raw)
+                                .is_ok()
+                    });
                 if seen_ids.insert(id.clone()) {
                     entries.push(UnifiedBackupEntry {
                         id,
@@ -389,7 +503,7 @@ impl RescueManager {
                         items: 1,
                         bytes: meta.len(),
                         path,
-                        restorable: false,
+                        restorable,
                     });
                 }
             }
@@ -433,6 +547,33 @@ impl RescueManager {
             return Ok(entry.clone());
         }
 
+        // Accept `privacy/<id>` or plain `<id>`.
+        let stripped_privacy = id.strip_prefix("privacy/").unwrap_or(id);
+        if let Some(entry) = entries.iter().find(|entry| {
+            entry.kind == BackupKind::PrivacyBundle
+                && (entry.id == stripped_privacy
+                    || entry
+                        .id
+                        .strip_prefix("privacy/")
+                        .is_some_and(|raw| raw == stripped_privacy)
+                    || entry
+                        .path
+                        .file_name()
+                        .is_some_and(|n| n.to_string_lossy() == stripped_privacy))
+        }) {
+            return Ok(entry.clone());
+        }
+
+        // Accept `"hosts.bak"` as an alias for the latest timestamped hosts backup.
+        if id.eq_ignore_ascii_case("hosts.bak") {
+            if let Some(entry) = entries
+                .iter()
+                .find(|entry| entry.kind == BackupKind::HostsBackup)
+            {
+                return Ok(entry.clone());
+            }
+        }
+
         // Accept bare file stems for `.reg` and startup `.json` (matching `FixResult::backup_id`).
         if let Some(entry) = entries.iter().find(|entry| {
             matches!(
@@ -454,15 +595,12 @@ impl RescueManager {
         let entry = self.find_backup(id)?;
         match entry.kind {
             BackupKind::FileBundle => self.restore_file_bundle(&entry),
+            BackupKind::PrivacyBundle => self.restore_privacy_bundle(&entry),
             BackupKind::Quarantine => self.restore_quarantine(&entry),
             BackupKind::RegistryReg => self.restore_registry(&entry),
             BackupKind::StartupJson => self.restore_startup(&entry),
             BackupKind::HostsBackup => self.restore_hosts(&entry),
-            BackupKind::SysctlBackup => Err(AscError::Unsupported(format!(
-                "automatic sysctl restore requires elevated privileges; apply {} manually with `sudo sysctl -p {}`",
-                entry.id,
-                entry.path.display()
-            ))),
+            BackupKind::SysctlBackup => self.restore_sysctl(&entry),
         }
     }
 
@@ -763,6 +901,196 @@ impl RescueManager {
             errors: Vec::new(),
         })
     }
+
+    fn restore_privacy_bundle(&self, entry: &UnifiedBackupEntry) -> Result<RescueRestoreReport> {
+        let manifest_path = entry.path.join("manifest.json");
+        let raw =
+            fs::read_to_string(&manifest_path).map_err(|e| AscError::io(&manifest_path, e))?;
+        let manifest: asc_privacy::PrivacyBackupManifest =
+            serde_json::from_str(&raw).map_err(|e| {
+                AscError::InvalidData(format!("invalid privacy manifest {}: {e}", entry.id))
+            })?;
+        if manifest.entries.is_empty() {
+            return Err(AscError::InvalidData(format!(
+                "privacy backup {} has no restorable items",
+                entry.id
+            )));
+        }
+        let bundle_root = entry
+            .path
+            .canonicalize()
+            .unwrap_or_else(|_| entry.path.clone());
+
+        let mut restored = 0u64;
+        let mut failed = 0u64;
+        let mut bytes_restored = 0u64;
+        let mut errors = Vec::new();
+
+        for item in &manifest.entries {
+            if let Err(err) = validate_restore_destination(&item.original_path) {
+                failed += 1;
+                errors.push(format!("{}: {err}", item.original_path.display()));
+                continue;
+            }
+            let src_resolved = item
+                .backup_path
+                .canonicalize()
+                .unwrap_or_else(|_| item.backup_path.clone());
+            if !src_resolved.starts_with(&bundle_root) {
+                failed += 1;
+                errors.push(format!(
+                    "refusing privacy backup path outside bundle: {}",
+                    item.backup_path.display()
+                ));
+                continue;
+            }
+            match copy_restore_tree(&item.backup_path, &item.original_path) {
+                Ok(bytes) => {
+                    restored += 1;
+                    bytes_restored = bytes_restored.saturating_add(bytes);
+                    if item.original_path.is_file() {
+                        for suffix in ["-wal", "-shm", "-journal"] {
+                            let mut src_sidecar = item.backup_path.as_os_str().to_os_string();
+                            src_sidecar.push(suffix);
+                            let src_sidecar = PathBuf::from(src_sidecar);
+                            if src_sidecar.is_file() {
+                                let mut dst_sidecar = item.original_path.as_os_str().to_os_string();
+                                dst_sidecar.push(suffix);
+                                let _ = copy_restore_tree(&src_sidecar, Path::new(&dst_sidecar));
+                            }
+                        }
+                    }
+                }
+                Err(err) => {
+                    failed += 1;
+                    errors.push(format!("{}: {err}", item.original_path.display()));
+                }
+            }
+        }
+
+        let message = if failed == 0 {
+            format!("Restored {restored} privacy backup item(s).")
+        } else {
+            format!(
+                "Restored {restored}, failed {failed}: {}",
+                errors.join("; ")
+            )
+        };
+        Ok(RescueRestoreReport {
+            id: entry.id.clone(),
+            kind: BackupKind::PrivacyBundle,
+            restored,
+            failed,
+            bytes_restored,
+            message,
+            errors,
+        })
+    }
+
+    fn restore_sysctl(&self, entry: &UnifiedBackupEntry) -> Result<RescueRestoreReport> {
+        let raw = fs::read_to_string(&entry.path).map_err(|e| AscError::io(&entry.path, e))?;
+        if serde_json::from_str::<asc_optimize::SysctlBackupManifest>(&raw).is_ok() {
+            #[cfg(target_os = "linux")]
+            let fix = if self.paths.is_native() {
+                let store = asc_optimize::internet::SysctlStore::writable();
+                asc_optimize::rollback_sysctl_backup(&entry.path, &store, false)?
+            } else {
+                let store = asc_optimize::InMemoryStore::new();
+                asc_optimize::rollback_sysctl_backup(&entry.path, &store, false)?
+            };
+            #[cfg(not(target_os = "linux"))]
+            let fix = {
+                let store = asc_optimize::InMemoryStore::new();
+                asc_optimize::rollback_sysctl_backup(&entry.path, &store, false)?
+            };
+            if fix.fixed == 0 && fix.failed > 0 {
+                return Err(AscError::Permission(format!(
+                    "sysctl restore failed ({}): apply {} manually with elevated privileges if required",
+                    fix.errors.join("; "),
+                    entry.path.display()
+                )));
+            }
+            let message = if fix.failed == 0 {
+                format!(
+                    "Restored {} sysctl setting(s) from {}.",
+                    fix.fixed, entry.id
+                )
+            } else {
+                format!(
+                    "Restored {} sysctl setting(s), {} failed: {}",
+                    fix.fixed,
+                    fix.failed,
+                    fix.errors.join("; ")
+                )
+            };
+            return Ok(RescueRestoreReport {
+                id: entry.id.clone(),
+                kind: BackupKind::SysctlBackup,
+                restored: fix.fixed,
+                failed: fix.failed,
+                bytes_restored: entry.bytes,
+                message,
+                errors: fix.errors,
+            });
+        }
+        if serde_json::from_str::<asc_optimize::LinuxKernelBackupManifest>(&raw).is_ok() {
+            let sandbox_prefix = self
+                .paths
+                .windows_dir
+                .parent()
+                .unwrap_or(&self.paths.data_dir);
+            let root_prefix = (!self.paths.is_native()).then_some(sandbox_prefix);
+            let restored =
+                asc_optimize::rollback_linux_kernel_backup(&entry.path, root_prefix, false)?;
+            return Ok(RescueRestoreReport {
+                id: entry.id.clone(),
+                kind: BackupKind::SysctlBackup,
+                restored,
+                failed: 0,
+                bytes_restored: entry.bytes,
+                message: format!(
+                    "Restored {restored} kernel profile setting(s) from {}.",
+                    entry.id
+                ),
+                errors: Vec::new(),
+            });
+        }
+        Err(AscError::Unsupported(format!(
+            "legacy sysctl snapshot {} cannot be auto-restored; apply manually with `sudo sysctl -p {}`",
+            entry.id,
+            entry.path.display()
+        )))
+    }
+}
+
+fn copy_restore_tree(source: &Path, destination: &Path) -> Result<u64> {
+    let meta = fs::symlink_metadata(source).map_err(|e| AscError::io(source, e))?;
+    if meta.file_type().is_symlink() {
+        return Err(AscError::Permission(format!(
+            "refusing to restore symlink {}",
+            source.display()
+        )));
+    }
+    if meta.is_file() {
+        if let Some(parent) = destination.parent() {
+            fs::create_dir_all(parent).map_err(|e| AscError::io(parent, e))?;
+        }
+        fs::copy(source, destination).map_err(|e| AscError::io(destination, e))?;
+        return Ok(meta.len());
+    }
+    if meta.is_dir() {
+        fs::create_dir_all(destination).map_err(|e| AscError::io(destination, e))?;
+        let mut total = 0u64;
+        for entry in fs::read_dir(source).map_err(|e| AscError::io(source, e))? {
+            let entry = entry.map_err(|e| AscError::io(source, e))?;
+            total = total.saturating_add(copy_restore_tree(
+                &entry.path(),
+                &destination.join(entry.file_name()),
+            )?);
+        }
+        return Ok(total);
+    }
+    Ok(0)
 }
 
 fn validate_backup_lookup_id(id: &str) -> Result<()> {
@@ -772,6 +1100,7 @@ fn validate_backup_lookup_id(id: &str) -> Result<()> {
     if let Some(rest) = id
         .strip_prefix("quarantine_vault/")
         .or_else(|| id.strip_prefix("quarantine/"))
+        .or_else(|| id.strip_prefix("privacy/"))
         .or_else(|| id.strip_prefix("sysctl/"))
     {
         if !is_safe_single_segment(rest) {
@@ -1206,5 +1535,70 @@ mod tests {
         let etc_report = rescue.restore_backup("q-etc").unwrap();
         assert_eq!(etc_report.restored, 0);
         assert_eq!(etc_report.failed, 1);
+    }
+
+    #[test]
+    fn discovers_and_restores_privacy_and_sysctl_backups() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = sim_paths(dir.path());
+        let backup_dir = paths.backup_dir();
+        let rescue = RescueManager::new(paths.clone());
+
+        // 1. Privacy bundle created under `<backup_dir>/privacy/<id>/manifest.json`.
+        let session_file = paths.temp_dir.join("privacy-session.dat");
+        fs::write(&session_file, b"session-state-abc").unwrap();
+        let mut p_item = ProblemItem::new(ModuleId::PrivacySweep, "Session")
+            .with_path(&session_file)
+            .with_size(17)
+            .with_action(FixAction::DeleteFile);
+        p_item.metadata.insert("clean_method".into(), "file".into());
+        p_item.ensure_id();
+        let mut p_ctx = FixContext::new(paths.clone(), AppConfig::default(), Edition::Free);
+        p_ctx.dry_run = false;
+        p_ctx.backup = true;
+        p_ctx.backup_dir = backup_dir.clone();
+        let p_res = asc_privacy::PrivacyCleaner::clean(&[p_item], &p_ctx).unwrap();
+        let privacy_id = p_res.backup_id.expect("privacy backup id");
+        assert!(!session_file.exists());
+
+        // 2. Sysctl JSON backup (`SysctlBackupManifest`).
+        let sysctl_path = asc_optimize::write_sysctl_backup(
+            &backup_dir,
+            "desktop",
+            &[asc_optimize::SysctlBackupEntry {
+                name: "tcp_fastopen".into(),
+                sysctl_path: "/proc/sys/net/ipv4/tcp_fastopen".into(),
+                old_value: Some("1".into()),
+                new_value: "3".into(),
+            }],
+        )
+        .unwrap();
+        let sysctl_id = sysctl_path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+
+        let listed = rescue.list_backups();
+        let p_entry = listed
+            .iter()
+            .find(|e| e.kind == BackupKind::PrivacyBundle && e.id == privacy_id)
+            .expect("privacy bundle discovered");
+        assert!(p_entry.restorable);
+
+        let s_entry = listed
+            .iter()
+            .find(|e| e.kind == BackupKind::SysctlBackup && e.id == sysctl_id)
+            .expect("sysctl json backup discovered");
+        assert!(s_entry.restorable);
+
+        let p_restore = rescue.restore_backup(&privacy_id).unwrap();
+        assert_eq!(p_restore.kind, BackupKind::PrivacyBundle);
+        assert_eq!(p_restore.restored, 1);
+        assert_eq!(fs::read(&session_file).unwrap(), b"session-state-abc");
+
+        let s_restore = rescue.restore_backup(&sysctl_id).unwrap();
+        assert_eq!(s_restore.kind, BackupKind::SysctlBackup);
+        assert_eq!(s_restore.restored, 1);
     }
 }

@@ -782,6 +782,8 @@ mod tests {
 
     fn test_config(dir: &Path) -> ServiceConfig {
         ServiceConfig {
+            auto_care: true,
+            auto_clean: true,
             auto_ram_clean: false,
             ..ServiceConfig::new(dir)
         }

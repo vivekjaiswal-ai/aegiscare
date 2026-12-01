@@ -66,29 +66,84 @@ fn decode_utf16(bytes: &[u8], little_endian: bool) -> String {
 /// Linux simulation). `AppPaths::data_dir` is
 /// `<appdata>/IObit/Advanced SystemCare`, so moving up two levels is portable.
 pub fn user_appdata(paths: &AppPaths) -> PathBuf {
-    paths
+    #[cfg(windows)]
+    if paths.is_native() {
+        if let Some(dir) = std::env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+            return PathBuf::from(dir);
+        }
+        return paths.user_profile.join("AppData").join("Roaming");
+    }
+    if paths
         .data_dir
-        .ancestors()
-        .nth(2)
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| paths.data_dir.clone())
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("aegiscare"))
+    {
+        return paths
+            .data_dir
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| paths.data_dir.clone());
+    }
+    if paths
+        .data_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("advanced systemcare"))
+    {
+        if let Some(iobit) = paths.data_dir.parent() {
+            if iobit
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.eq_ignore_ascii_case("iobit"))
+            {
+                if let Some(root) = iobit.parent() {
+                    return root.to_path_buf();
+                }
+            }
+        }
+    }
+    if paths
+        .data_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("appdata") || n.eq_ignore_ascii_case("roaming"))
+    {
+        return paths.data_dir.clone();
+    }
+    paths.user_profile.join("AppData").join("Roaming")
 }
 
 /// The local app-data root (`%LOCALAPPDATA%` on Windows).
 pub fn local_appdata(paths: &AppPaths) -> PathBuf {
     #[cfg(windows)]
     {
+        if paths.is_native() {
+            if let Some(dir) = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+                return PathBuf::from(dir);
+            }
+        }
         paths.user_profile.join("AppData").join("Local")
     }
     #[cfg(not(windows))]
     {
-        let root = paths
+        let host_profile = paths.user_profile.join("AppData").join("Local");
+        if host_profile.exists() {
+            return host_profile;
+        }
+        if let Some(root) = paths
             .local_low_dir
             .ancestors()
-            .nth(3)
-            .map(Path::to_path_buf)
-            .unwrap_or_else(|| paths.user_profile.clone());
-        root.join("appdata").join("Local")
+            .find(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.eq_ignore_ascii_case("locallow"))
+            })
+            .and_then(Path::parent)
+        {
+            return root.join("appdata").join("Local");
+        }
+        host_profile
     }
 }
 
@@ -106,11 +161,12 @@ pub fn simulation_path(paths: &AppPaths) -> PathBuf {
     paths.install_dir.join("startup.json")
 }
 
-/// Expand `%VAR%` references using the known product layout plus the process
-/// environment. Variables the product does not define are looked up in the
-/// environment; unknown variables are preserved verbatim.
+/// Expand `%VAR%` references using the known product layout plus (when
+/// `paths.is_native()` is true) the process environment. Unknown variables in
+/// non-native sandboxes are preserved verbatim so host env vars never leak.
 pub fn expand_env(paths: &AppPaths, input: &str) -> String {
     let vars = env_map(paths);
+    let allow_host_env = paths.is_native();
     let mut out = String::with_capacity(input.len() + 16);
     let mut index = 0usize;
     while index < input.len() {
@@ -125,10 +181,12 @@ pub fn expand_env(paths: &AppPaths, input: &str) -> String {
                         index += end + 2;
                         continue;
                     }
-                    if let Some(value) = std::env::var_os(name) {
-                        out.push_str(&value.to_string_lossy());
-                        index += end + 2;
-                        continue;
+                    if allow_host_env {
+                        if let Some(value) = std::env::var_os(name) {
+                            out.push_str(&value.to_string_lossy());
+                            index += end + 2;
+                            continue;
+                        }
                     }
                 }
             }
@@ -192,12 +250,14 @@ fn env_map(paths: &AppPaths) -> HashMap<String, String> {
     if drive.ends_with(':') {
         map.insert("systemdrive".into(), drive);
     }
-    for name in ["USERNAME", "COMPUTERNAME", "HOMEDRIVE", "HOMEPATH"] {
-        if let Some(value) = std::env::var_os(name) {
-            map.insert(
-                name.to_ascii_lowercase(),
-                value.to_string_lossy().into_owned(),
-            );
+    if paths.is_native() {
+        for name in ["USERNAME", "COMPUTERNAME", "HOMEDRIVE", "HOMEPATH"] {
+            if let Some(value) = std::env::var_os(name) {
+                map.insert(
+                    name.to_ascii_lowercase(),
+                    value.to_string_lossy().into_owned(),
+                );
+            }
         }
     }
     map
@@ -514,5 +574,25 @@ mod tests {
             bytes.extend_from_slice(&unit.to_le_bytes());
         }
         assert_eq!(decode_text(&bytes), "hello");
+    }
+
+    #[test]
+    fn user_and_local_appdata_never_climb_above_shallow_sandbox() {
+        let dir = tempfile::tempdir().unwrap();
+        let sandbox = dir.path().join("sandbox");
+        let paths = AppPaths {
+            install_dir: sandbox.join("install"),
+            data_dir: sandbox.join("appdata"),
+            local_low_dir: sandbox.join("locallow"),
+            common_app_data: sandbox.join("programdata"),
+            program_files: sandbox.join("program-files"),
+            program_files_x86: sandbox.join("program-files-x86"),
+            windows_dir: sandbox.join("windows"),
+            temp_dir: sandbox.join("temp"),
+            user_profile: sandbox.join("user"),
+        };
+        assert!(!paths.is_native());
+        assert!(user_appdata(&paths).starts_with(&sandbox));
+        assert!(local_appdata(&paths).starts_with(&sandbox));
     }
 }

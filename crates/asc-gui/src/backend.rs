@@ -1923,14 +1923,23 @@ impl Backend for EngineBackend {
         let items: Vec<ProblemItem> = findings
             .iter()
             .map(|finding| {
-                ProblemItem::new(
+                let mut item = ProblemItem::new(
                     ModuleId::DiskDefrag,
                     format!("Optimize drive {}", finding.volume.drive),
                 )
                 .with_size(0)
                 .with_meta("drive", finding.volume.drive.clone())
                 .with_meta("mount", finding.volume.mount_point.clone())
-                .with_meta("fragmentation", format!("{:.1}", finding.fragmentation))
+                .with_meta("kind", finding.volume.kind.clone())
+                .with_meta("file_system", finding.volume.file_system.clone())
+                .with_meta("fragmentation", format!("{:.1}", finding.fragmentation));
+                if let Some(rotational) = finding.volume.rotational {
+                    item = item.with_meta("rotational", rotational.to_string());
+                }
+                if let Some(device) = &finding.volume.device {
+                    item = item.with_meta("device", device.clone());
+                }
+                item
             })
             .collect();
         let ctx = fix_context(&self.paths, &self.config, &self.edition, self.dry_run);

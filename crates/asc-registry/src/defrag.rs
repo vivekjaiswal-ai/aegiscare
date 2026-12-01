@@ -249,15 +249,12 @@ fn aggregate(hives: Vec<HiveStats>, simulated: bool) -> DefragEstimate {
 
 #[cfg(windows)]
 fn local_app_data_dir(paths: &AppPaths) -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .or_else(|| {
-            paths
-                .local_low_dir
-                .ancestors()
-                .nth(3)
-                .map(|appdata| appdata.join("Local"))
-        })
+    if paths.is_native() {
+        if let Some(dir) = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+            return Some(PathBuf::from(dir));
+        }
+    }
+    Some(paths.user_profile.join("AppData").join("Local"))
 }
 
 impl ScanModule for RegistryDefrag {
@@ -370,4 +367,30 @@ pub fn read_dword(backend: &dyn RegistryBackend, key: &RegistryKey, name: &str) 
 /// traversal configured.
 pub fn default_view() -> RegistryView {
     RegistryView::Default
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn non_native_local_app_data_dir_stays_isolated() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let paths = AppPaths {
+            install_dir: root.join("install"),
+            data_dir: root.join("appdata"),
+            local_low_dir: root.join("locallow"),
+            common_app_data: root.join("programdata"),
+            program_files: root.join("program-files"),
+            program_files_x86: root.join("program-files-x86"),
+            windows_dir: root.join("windows"),
+            temp_dir: root.join("temp"),
+            user_profile: root.join("user"),
+        };
+        assert!(!paths.is_native());
+        let resolved = local_app_data_dir(&paths).unwrap();
+        assert_eq!(resolved, paths.user_profile.join("AppData").join("Local"));
+        assert!(resolved.starts_with(root));
+    }
 }

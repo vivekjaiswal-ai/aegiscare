@@ -193,6 +193,7 @@ impl StartupDatabase {
 
     pub fn open(paths: &AppPaths) -> Self {
         let mut db = Self::load(paths.database_dir());
+        db.known = db.known.with_paths(paths);
         if let Some(known) = StartupKnownRules::load_for_paths(paths) {
             if !known.is_empty() {
                 db.known = known;

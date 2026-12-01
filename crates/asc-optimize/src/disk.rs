@@ -592,6 +592,76 @@ pub fn linux_hdd_advisory_command(volume: &VolumeInfo) -> Option<CommandSpec> {
     }
 }
 
+/// Resolve the Windows optimization command for a [`ProblemItem`] using its
+/// volume metadata (so SSD/NVMe drives strictly receive TRIM instead of defrag).
+pub fn windows_optimize_command_for_item(
+    item: &ProblemItem,
+    engine: DefragEngine,
+) -> Option<CommandSpec> {
+    let drive = item.metadata.get("drive").and_then(|d| sanitize_drive(d))?;
+    let has_media_meta = item.metadata.contains_key("kind")
+        || item.metadata.contains_key("rotational")
+        || item.metadata.contains_key("device");
+    let volume = if has_media_meta {
+        let rotational = item
+            .metadata
+            .get("rotational")
+            .and_then(|raw| match raw.as_str() {
+                "true" => Some(true),
+                "false" => Some(false),
+                _ => None,
+            });
+        VolumeInfo {
+            drive: drive.clone(),
+            mount_point: item
+                .metadata
+                .get("mount")
+                .cloned()
+                .unwrap_or_else(|| format!("{drive}\\")),
+            file_system: item
+                .metadata
+                .get("file_system")
+                .cloned()
+                .unwrap_or_default(),
+            total_bytes: item
+                .metadata
+                .get("total_bytes")
+                .and_then(|v| v.parse::<u64>().ok())
+                .unwrap_or(0),
+            free_bytes: item
+                .metadata
+                .get("free_bytes")
+                .and_then(|v| v.parse::<u64>().ok())
+                .unwrap_or(0),
+            kind: item.metadata.get("kind").cloned().unwrap_or_default(),
+            removable: false,
+            simulated: item
+                .metadata
+                .get("simulated")
+                .is_some_and(|v| v == "true" || v == "1"),
+            device: item.metadata.get("device").cloned(),
+            rotational,
+        }
+    } else {
+        enumerate_volumes(std::slice::from_ref(&drive))
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| VolumeInfo {
+                drive: drive.clone(),
+                mount_point: format!("{drive}\\"),
+                file_system: String::new(),
+                total_bytes: 0,
+                free_bytes: 0,
+                kind: String::new(),
+                removable: false,
+                simulated: false,
+                device: None,
+                rotational: None,
+            })
+    };
+    optimize_command_for_volume(&volume, engine)
+}
+
 /// Build a defrag command with a validated drive argument.
 pub fn defrag_command(drive: &str, engine: DefragEngine) -> Option<CommandSpec> {
     let drive = sanitize_drive(drive)?;
@@ -707,19 +777,26 @@ impl ScanModule for DiskDefrag {
             .with_meta("total_bytes", finding.volume.total_bytes.to_string())
             .with_meta("file_system", finding.volume.file_system.clone())
             .with_meta("kind", finding.volume.kind.clone())
-            .with_meta("mount", finding.volume.mount_point.clone())
-            .with_meta(
-                "engine",
-                if cfg!(target_os = "linux") {
-                    "fstrim"
-                } else if cfg!(windows) {
-                    "defrag"
-                } else {
-                    "advisory"
-                },
-            )
-            .with_meta("estimated", "true")
-            .with_meta("simulated", finding.volume.simulated.to_string());
+            .with_meta("mount", finding.volume.mount_point.clone());
+            if let Some(rotational) = finding.volume.rotational {
+                item = item.with_meta("rotational", rotational.to_string());
+            }
+            if let Some(device) = &finding.volume.device {
+                item = item.with_meta("device", device.clone());
+            }
+            item = item
+                .with_meta(
+                    "engine",
+                    if cfg!(target_os = "linux") {
+                        "fstrim"
+                    } else if cfg!(windows) {
+                        "defrag"
+                    } else {
+                        "advisory"
+                    },
+                )
+                .with_meta("estimated", "true")
+                .with_meta("simulated", finding.volume.simulated.to_string());
             if let Some(command) = command {
                 item = item
                     .with_action(FixAction::RunCommand {
@@ -757,123 +834,88 @@ impl ScanModule for DiskDefrag {
             if item.module != ModuleId::DiskDefrag || !item.fixable {
                 continue;
             }
-            #[cfg(target_os = "linux")]
-            let (command, drive) = {
-                let Some(mount) = item.metadata.get("mount") else {
-                    result.failed += 1;
-                    result
-                        .errors
-                        .push(format!("{}: missing mount point", item.title));
-                    continue;
-                };
-                let Some(command) = fstrim_command(mount) else {
-                    result.failed += 1;
-                    result
-                        .errors
-                        .push(format!("invalid fstrim mount point {mount:?}"));
-                    continue;
-                };
-                let drive = item
-                    .metadata
-                    .get("drive")
-                    .and_then(|d| sanitize_drive(d))
-                    .unwrap_or_else(|| mount.clone());
-                (command, drive)
-            };
-            #[cfg(windows)]
-            let (command, drive) = {
-                let Some(drive) = item.metadata.get("drive").and_then(|d| sanitize_drive(d)) else {
-                    result.failed += 1;
-                    result
-                        .errors
-                        .push(format!("invalid drive in {}", item.title));
-                    continue;
-                };
-                let Some(command) = defrag_command(&drive, self.options.defrag_engine) else {
-                    result.failed += 1;
-                    result.errors.push(format!("invalid defrag target {drive}"));
-                    continue;
-                };
-                (command, drive)
-            };
             #[cfg(not(any(target_os = "linux", windows)))]
-            let (command, drive) = {
-                let _ = item;
+            {
+                let _ = (&ctx, &mut log, simulated);
                 result.failed += 1;
                 result.errors.push(format!(
                     "disk optimization is unsupported on {}",
                     std::env::consts::OS
                 ));
                 continue;
-            };
-
-            if ctx.dry_run {
-                log.record(
-                    ActionRecord::new(
-                        ModuleId::DiskDefrag,
-                        "disk.defrag",
-                        drive.clone(),
-                        false,
-                        true,
-                    )
-                    .with_values(
-                        item.metadata.get("fragmentation").cloned(),
-                        Some("optimized".to_string()),
-                    ),
-                );
-                continue;
             }
+            #[cfg(any(target_os = "linux", windows))]
+            {
+                #[cfg(target_os = "linux")]
+                let (command, drive) = {
+                    let Some(mount) = item.metadata.get("mount") else {
+                        result.failed += 1;
+                        result
+                            .errors
+                            .push(format!("{}: missing mount point", item.title));
+                        continue;
+                    };
+                    let Some(command) = fstrim_command(mount) else {
+                        result.failed += 1;
+                        result
+                            .errors
+                            .push(format!("invalid fstrim mount point {mount:?}"));
+                        continue;
+                    };
+                    let drive = item
+                        .metadata
+                        .get("drive")
+                        .and_then(|d| sanitize_drive(d))
+                        .unwrap_or_else(|| mount.clone());
+                    (command, drive)
+                };
+                #[cfg(windows)]
+                let (command, drive) = {
+                    let Some(drive) = item.metadata.get("drive").and_then(|d| sanitize_drive(d))
+                    else {
+                        result.failed += 1;
+                        result
+                            .errors
+                            .push(format!("invalid drive in {}", item.title));
+                        continue;
+                    };
+                    let Some(command) =
+                        windows_optimize_command_for_item(item, self.options.defrag_engine)
+                    else {
+                        result.failed += 1;
+                        result.errors.push(format!("invalid defrag target {drive}"));
+                        continue;
+                    };
+                    (command, drive)
+                };
 
-            // On Linux, enforce `allow_system_commands` first so unpermitted
-            // runs fail honestly; only simulate when system commands are
-            // permitted in a simulation/non-native layout. On Windows,
-            // simulation avoids touching host volumes in hermetic tests.
-            let should_simulate = if cfg!(target_os = "linux") {
-                simulated && self.options.allow_system_commands
-            } else {
-                simulated
-            };
-            if should_simulate {
-                result.fixed += 1;
-                result.fixed_items.push(item.id.clone());
-                log.record(
-                    ActionRecord::new(
-                        ModuleId::DiskDefrag,
-                        "disk.defrag",
-                        drive.clone(),
-                        true,
-                        false,
-                    )
-                    .with_values(
-                        item.metadata.get("fragmentation").cloned(),
-                        Some("simulated optimization".to_string()),
-                    )
-                    .simulated(),
-                );
-                continue;
-            }
+                if ctx.dry_run {
+                    log.record(
+                        ActionRecord::new(
+                            ModuleId::DiskDefrag,
+                            "disk.defrag",
+                            drive.clone(),
+                            false,
+                            true,
+                        )
+                        .with_values(
+                            item.metadata.get("fragmentation").cloned(),
+                            Some("optimized".to_string()),
+                        ),
+                    );
+                    continue;
+                }
 
-            if !self.options.allow_system_commands {
-                result.failed += 1;
-                result.errors.push(format!(
-                    "{} requires allow_system_commands",
-                    command.display()
-                ));
-                log.record(
-                    ActionRecord::new(
-                        ModuleId::DiskDefrag,
-                        "disk.defrag",
-                        drive.clone(),
-                        false,
-                        false,
-                    )
-                    .with_error("system commands are disabled"),
-                );
-                continue;
-            }
-
-            match run_with_timeout(&command, self.options.command_timeout) {
-                Ok(outcome) if outcome.success => {
+                // On Linux, enforce `allow_system_commands` first so unpermitted
+                // runs fail honestly; only simulate when system commands are
+                // permitted in a simulation/non-native layout. On Windows,
+                // simulation avoids touching host volumes in hermetic tests.
+                let should_simulate = if cfg!(target_os = "linux") {
+                    simulated && self.options.allow_system_commands
+                } else {
+                    simulated
+                };
+                if should_simulate {
                     result.fixed += 1;
                     result.fixed_items.push(item.id.clone());
                     log.record(
@@ -886,22 +928,63 @@ impl ScanModule for DiskDefrag {
                         )
                         .with_values(
                             item.metadata.get("fragmentation").cloned(),
-                            Some("optimized".to_string()),
-                        ),
+                            Some("simulated optimization".to_string()),
+                        )
+                        .simulated(),
                     );
+                    continue;
                 }
-                Ok(outcome) => {
+
+                if !self.options.allow_system_commands {
                     result.failed += 1;
                     result.errors.push(format!(
-                        "{} exited with {:?}: {}",
-                        command.display(),
-                        outcome.code,
-                        outcome.stderr.trim()
+                        "{} requires allow_system_commands",
+                        command.display()
                     ));
+                    log.record(
+                        ActionRecord::new(
+                            ModuleId::DiskDefrag,
+                            "disk.defrag",
+                            drive.clone(),
+                            false,
+                            false,
+                        )
+                        .with_error("system commands are disabled"),
+                    );
+                    continue;
                 }
-                Err(error) => {
-                    result.failed += 1;
-                    result.errors.push(error.to_string());
+
+                match run_with_timeout(&command, self.options.command_timeout) {
+                    Ok(outcome) if outcome.success => {
+                        result.fixed += 1;
+                        result.fixed_items.push(item.id.clone());
+                        log.record(
+                            ActionRecord::new(
+                                ModuleId::DiskDefrag,
+                                "disk.defrag",
+                                drive.clone(),
+                                true,
+                                false,
+                            )
+                            .with_values(
+                                item.metadata.get("fragmentation").cloned(),
+                                Some("optimized".to_string()),
+                            ),
+                        );
+                    }
+                    Ok(outcome) => {
+                        result.failed += 1;
+                        result.errors.push(format!(
+                            "{} exited with {:?}: {}",
+                            command.display(),
+                            outcome.code,
+                            outcome.stderr.trim()
+                        ));
+                    }
+                    Err(error) => {
+                        result.failed += 1;
+                        result.errors.push(error.to_string());
+                    }
                 }
             }
         }
@@ -1758,6 +1841,7 @@ mod tests {
         assert!(chkdsk_command("C:\\Windows").is_none());
     }
 
+    #[cfg(any(target_os = "linux", windows))]
     #[test]
     fn dry_run_never_executes_defrag_or_writes_backup() {
         let vol = volume("C:", 500 * 1024 * 1024 * 1024, 100 * 1024 * 1024 * 1024);
@@ -1781,6 +1865,22 @@ mod tests {
         assert_eq!(result.failed, 0);
         assert!(result.errors.is_empty());
         assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none());
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
+    #[test]
+    fn defrag_is_reported_as_unsupported_outside_linux_and_windows() {
+        let item = ProblemItem::new(ModuleId::DiskDefrag, "Optimize drive /")
+            .with_meta("drive", "/")
+            .with_meta("mount", "/");
+        let dir = tempfile::tempdir().unwrap();
+        let fix_ctx = context(dir.path(), false, false);
+        let result = DiskDefrag::with_options(simulated_options())
+            .fix(&[item], &fix_ctx)
+            .unwrap();
+        assert_eq!(result.fixed, 0);
+        assert_eq!(result.failed, 1);
+        assert!(result.errors[0].contains("unsupported"));
     }
 
     #[cfg(windows)]
@@ -1979,5 +2079,22 @@ mod tests {
         assert_eq!(mounts.len(), 2);
         assert_eq!(mounts[0].0, "/dev/nvme0n1p2");
         assert_eq!(mounts[1].1, "/srv/data");
+
+        let ssd_item = ProblemItem::new(ModuleId::DiskDefrag, "Optimize drive C:")
+            .with_meta("drive", "C:")
+            .with_meta("kind", "SSD")
+            .with_meta("rotational", "false");
+        let ssd_cmd = windows_optimize_command_for_item(&ssd_item, DefragEngine::Defrag).unwrap();
+        assert_eq!(ssd_cmd.args, vec!["C:", "/L", "/U", "/V"]);
+        let ps_ssd_cmd =
+            windows_optimize_command_for_item(&ssd_item, DefragEngine::OptimizeVolume).unwrap();
+        assert!(ps_ssd_cmd.display().contains("-ReTrim"));
+
+        let hdd_item = ProblemItem::new(ModuleId::DiskDefrag, "Optimize drive D:")
+            .with_meta("drive", "D:")
+            .with_meta("kind", "HDD")
+            .with_meta("rotational", "true");
+        let hdd_cmd = windows_optimize_command_for_item(&hdd_item, DefragEngine::Defrag).unwrap();
+        assert_eq!(hdd_cmd.args, vec!["D:", "/O", "/U", "/V"]);
     }
 }

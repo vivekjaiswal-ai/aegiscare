@@ -2025,17 +2025,17 @@ mod tests {
     }
 
     #[test]
-    fn enforces_trim_only_on_ssd_nvme_and_parses_mounts() {
+    fn windows_optimization_uses_trim_only_on_ssd_or_nvme() {
         let ssd = VolumeInfo {
             drive: "C:".into(),
-            mount_point: "/".into(),
-            file_system: "ext4".into(),
+            mount_point: r"C:\".into(),
+            file_system: "NTFS".into(),
             total_bytes: 500 * 1024 * 1024 * 1024,
             free_bytes: 200 * 1024 * 1024 * 1024,
             kind: "NVMe".into(),
             removable: false,
             simulated: false,
-            device: Some("/dev/nvme0n1p2".into()),
+            device: None,
             rotational: Some(false),
         };
         assert!(ssd.is_ssd_or_nvme());
@@ -2043,8 +2043,11 @@ mod tests {
         assert_eq!(win_trim.args, vec!["C:", "/L", "/U", "/V"]);
         let ps_trim = optimize_command_for_volume(&ssd, DefragEngine::OptimizeVolume).unwrap();
         assert!(ps_trim.display().contains("-ReTrim"));
-        assert!(linux_hdd_advisory_command(&ssd).is_none());
+    }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_hdd_advisory_uses_read_only_ext4_check() {
         let hdd = VolumeInfo {
             drive: "/data".into(),
             mount_point: "/data".into(),
@@ -2062,6 +2065,16 @@ mod tests {
         assert_eq!(hdd_adv.program, "e4defrag");
         assert_eq!(hdd_adv.args, vec!["-c", "/data"]);
 
+        let ssd = VolumeInfo {
+            kind: "NVMe".into(),
+            rotational: Some(false),
+            ..hdd
+        };
+        assert!(linux_hdd_advisory_command(&ssd).is_none());
+    }
+
+    #[test]
+    fn parses_linux_mounts_and_block_device_metadata() {
         assert_eq!(
             extract_block_device_name("/dev/nvme0n1p2").as_deref(),
             Some("nvme0n1")
@@ -2079,7 +2092,10 @@ mod tests {
         assert_eq!(mounts.len(), 2);
         assert_eq!(mounts[0].0, "/dev/nvme0n1p2");
         assert_eq!(mounts[1].1, "/srv/data");
+    }
 
+    #[test]
+    fn windows_optimization_reads_item_media_metadata() {
         let ssd_item = ProblemItem::new(ModuleId::DiskDefrag, "Optimize drive C:")
             .with_meta("drive", "C:")
             .with_meta("kind", "SSD")

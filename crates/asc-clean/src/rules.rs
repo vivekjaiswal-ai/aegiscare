@@ -2278,7 +2278,7 @@ mod tests {
         assert!(!rules.iter().any(|r| r.category == JunkCategory::Leftovers));
     }
 
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     #[test]
     fn native_rules_add_leftovers_caches_and_trash() {
         let dir = tempfile::tempdir().unwrap();
@@ -2329,6 +2329,53 @@ mod tests {
         // Directories are pruned before their contents are visited.
         assert!(leftovers.is_excluded(&paths.user_profile.join(".config/keyrings")));
         assert!(!leftovers.matches_file(&sock));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn native_macos_rules_add_leftovers_caches_and_trash() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut paths = fixture_paths(dir.path());
+        // Use the native Library layout without changing HOME or writing to it.
+        paths.data_dir = AppPaths::native_config_dir();
+        let cache_root = paths.user_cache_root();
+        assert_eq!(cache_root, paths.user_profile.join("Library/Caches"));
+        let cache = cache_root.join("Google/Chrome/Default/Cache");
+        fs::create_dir_all(&cache).unwrap();
+
+        let rules = native_junk_rules(&paths);
+        let categories: HashSet<JunkCategory> = rules.iter().map(|rule| rule.category).collect();
+        for category in [
+            JunkCategory::Leftovers,
+            JunkCategory::Temp,
+            JunkCategory::BrowserCache,
+            JunkCategory::RecycleBin,
+            JunkCategory::DeveloperCache,
+            JunkCategory::PackageManagerCache,
+            JunkCategory::Logs,
+            JunkCategory::CoreDump,
+        ] {
+            assert!(categories.contains(&category), "no rule for {category:?}");
+        }
+        let chrome = rules
+            .iter()
+            .find(|rule| rule.id == "native.browser.chrome.cache")
+            .expect("Chrome cache rule");
+        assert_eq!(chrome.root, cache);
+        assert!(chrome.matches_file(&cache.join("data_0")));
+        assert!(chrome.is_excluded(&cache.join("Singleton.sock")));
+
+        let leftovers = rules
+            .iter()
+            .find(|rule| rule.id == "native.config.leftovers")
+            .expect("leftovers rule");
+        let data = paths.user_profile.join("Library/Application Support");
+        assert_eq!(leftovers.root, data);
+        assert!(leftovers.matches_file(&data.join("app/settings.conf.bak")));
+        assert!(leftovers.matches_file(&data.join("app/settings.conf.old")));
+        assert!(!leftovers.matches_file(&data.join("app/settings.conf")));
+        assert!(leftovers.is_excluded(&data.join("keyrings")));
+        assert!(!leftovers.matches_file(&data.join("app/agent.sock")));
     }
 
     fn repo_rules_dir() -> PathBuf {

@@ -249,8 +249,7 @@ begin
     Exec(ExpandConstant('{sys}\sc.exe'), 'stop ' + ServiceName, '',
       SW_HIDE, ewWaitUntilTerminated, ResultCode);
     Sleep(1200);
-    Params := Format('config %s binPath= "%s" start= %s DisplayName= "%s"',
-      [ServiceName, ExePath, StartType, ServiceDisplayName]);
+    Params := Format('config %s binPath= "%s" start= %s DisplayName= "%s"', [ServiceName, ExePath, StartType, ServiceDisplayName]);
     if (not Exec(ExpandConstant('{sys}\sc.exe'), Params, '',
         SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
     begin
@@ -263,8 +262,7 @@ begin
   end
   else
   begin
-    Params := Format('create %s binPath= "%s" start= %s DisplayName= "%s"',
-      [ServiceName, ExePath, StartType, ServiceDisplayName]);
+    Params := Format('create %s binPath= "%s" start= %s DisplayName= "%s"', [ServiceName, ExePath, StartType, ServiceDisplayName]);
     if (not Exec(ExpandConstant('{sys}\sc.exe'), Params, '',
         SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
     begin

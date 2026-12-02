@@ -845,27 +845,67 @@ mod tests {
 
     #[test]
     fn foreground_loop_stops_when_the_control_signal_is_requested() {
+        use crate::scheduler::{JobRunState, SchedulerState};
+
         let dir = tempfile::tempdir().unwrap();
         let cfg = test_config(dir.path());
+        let maintenance = test_maintenance(dir.path());
+
+        // Test stopping the loop, not the speed of the first maintenance scan.
+        // Seed recent job runs so the loop reaches its idle wait promptly.
+        let now = Utc::now();
+        let state = SchedulerState {
+            jobs: crate::job::default_jobs_with(
+                &cfg,
+                maintenance.clone(),
+                HealthEventPublisher::noop(),
+            )
+            .into_iter()
+            .map(|job| {
+                (
+                    job.spec().key,
+                    JobRunState {
+                        last_run: Some(now),
+                        ..JobRunState::default()
+                    },
+                )
+            })
+            .collect(),
+            ..SchedulerState::default()
+        };
+        state.save_to(cfg.scheduler_state_path()).unwrap();
+
+        let options = RunOptions {
+            poll_interval: Duration::from_secs(60),
+            ..test_options()
+        };
         let stop = StopHandle::new();
         let worker_stop = stop.clone();
         let (tx, rx) = mpsc::channel();
-        let started = Instant::now();
-
-        let maintenance = test_maintenance(dir.path());
         let worker = std::thread::spawn(move || {
-            let result =
-                run_foreground_with_maintenance(cfg, test_options(), worker_stop, maintenance);
+            let result = run_foreground_with_maintenance(cfg, options, worker_stop, maintenance);
             let _ = tx.send(result);
         });
-        std::thread::sleep(Duration::from_millis(80));
-        stop.request_stop();
-        let result = rx.recv_timeout(Duration::from_secs(5)).unwrap();
-        worker.join().unwrap();
-        result.unwrap();
 
+        // Wait for the persisted first tick rather than sleeping for a fixed
+        // startup delay. A stop request must wake the loop before the next poll.
+        let start_deadline = Instant::now() + Duration::from_secs(10);
+        let mut saw_tick = false;
+        while Instant::now() < start_deadline {
+            if ServiceState::load(dir.path()).is_ok_and(|state| state.tick_count > 0) {
+                saw_tick = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        stop.request_stop();
+        rx.recv_timeout(Duration::from_secs(5))
+            .expect("foreground loop did not stop promptly")
+            .unwrap();
+        worker.join().unwrap();
+
+        assert!(saw_tick, "foreground loop did not persist its first tick");
         assert!(stop.is_stopped());
-        assert!(started.elapsed() < Duration::from_secs(5));
         let state = ServiceState::load(dir.path()).unwrap();
         assert!(state.last_stopped_at.is_some());
     }

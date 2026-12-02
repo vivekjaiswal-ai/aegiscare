@@ -1,8 +1,9 @@
 //! Shared end-to-end fixture helpers.
 //!
 //! Every test copies `fixtures/` into a private temp directory before touching
-//! it. The copy preserves symlinks, so `fixtures/windows-root` keeps the same
-//! `ASC_ROOT` layout the Linux simulation uses (`appdata`, `locallow`,
+//! it. Unix preserves symlinks; Windows materializes the known fixture aliases
+//! without requiring symlink privileges. `fixtures/windows-root` keeps the same
+//! `ASC_ROOT` layout the simulation uses (`appdata`, `locallow`,
 //! `program-files`, `windows`, `install`, ...). `fixtures/` and `reference/`
 //! are never written.
 
@@ -123,7 +124,8 @@ impl Fixture {
             .tempdir_in(&work_dir)
             .expect("create fixture tempdir");
         let copy = temp.path().join("fixtures");
-        copy_tree(&fixtures_dir(), &copy).expect("copy fixtures into tempdir");
+        copy_fixture_tree(&fixtures_dir(), &copy, cfg!(windows))
+            .expect("copy fixtures into tempdir");
         let root = fs::canonicalize(copy.join("windows-root")).expect("canonicalise fixture root");
         #[cfg(unix)]
         for (alias, target) in [("windows", "Windows"), ("programdata", "ProgramData")] {
@@ -134,8 +136,8 @@ impl Fixture {
             }
         }
         assert!(
-            root.join("install").exists(),
-            "fixture install symlink did not copy"
+            root.join("install").is_dir(),
+            "fixture install alias did not copy"
         );
         assert!(
             root.join("registry.json").exists(),
@@ -359,18 +361,78 @@ pub fn reference_install() -> PathBuf {
     reference_dir().join("asc")
 }
 
-/// Copy a tree, preserving symlinks on Unix and following them elsewhere.
-pub fn copy_tree(source: &Path, destination: &Path) -> std::io::Result<()> {
+/// Copy the fixture tree, materializing the known aliases for Windows. Git for
+/// Windows can check symlinks out as files containing only the relative target.
+pub fn copy_fixture_tree(
+    source: &Path,
+    destination: &Path,
+    materialize_aliases: bool,
+) -> std::io::Result<()> {
+    copy_tree(source, source, destination, materialize_aliases)
+}
+
+fn copy_tree(
+    fixture_root: &Path,
+    source: &Path,
+    destination: &Path,
+    materialize_aliases: bool,
+) -> std::io::Result<()> {
+    if materialize_aliases {
+        if let Ok(relative) = source.strip_prefix(fixture_root) {
+            // Match path components: the checked-in names use "/" but Windows
+            // paths provided by read_dir() use backslashes.
+            let aliases = [
+                ("windows-root/appdata", "windows-root/Users/Test/AppData/Roaming"),
+                ("windows-root/install", "windows-root/Program Files (x86)/IObit/Advanced SystemCare"),
+                ("windows-root/locallow", "windows-root/Users/Test/AppData/LocalLow"),
+                ("windows-root/program-files", "windows-root/Program Files"),
+                ("windows-root/program-files-x86", "windows-root/Program Files (x86)"),
+                ("windows-root/startup.json", "startup.json"),
+                ("windows-root/Users/Test/AppData/Local/asc-rs", "windows-root/Users/Test/AppData/Local/Temp"),
+                ("windows-root/Users/Test/AppData/Roaming/IObit/Advanced SystemCare/installed-apps.json", "installed-apps.json"),
+                ("windows-root/Users/Test/AppData/Roaming/IObit/Advanced SystemCare/security-probe.json", "security-probe.json"),
+            ];
+            for (alias, target) in aliases {
+                if relative == Path::new(alias) {
+                    return copy_tree(fixture_root, &fixture_root.join(target), destination, true);
+                }
+            }
+            if relative == Path::new("windows-root/Users/Test/AppData/Local/Temp/cache-link") {
+                // This Unix-only fixture exercises skipping a symlink to user
+                // documents. Never emulate it by copying the documents into Temp.
+                return Ok(());
+            }
+        }
+    }
+
     let metadata = fs::symlink_metadata(source)?;
     if metadata.file_type().is_symlink() {
-        return copy_symlink(source, destination);
+        #[cfg(unix)]
+        if !materialize_aliases {
+            use std::os::unix::fs::symlink;
+
+            let target = fs::read_link(source)?;
+            if let Some(parent) = destination.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            return symlink(target, destination);
+        }
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("unexpected fixture symlink: {}", source.display()),
+        ));
     }
     if metadata.is_dir() {
         fs::create_dir_all(destination)?;
-        let mut entries: Vec<fs::DirEntry> = fs::read_dir(source)?.flatten().collect();
+        let mut entries = fs::read_dir(source)?.collect::<Result<Vec<_>, _>>()?;
         entries.sort_by_key(|entry| entry.file_name());
         for entry in entries {
-            copy_tree(&entry.path(), &destination.join(entry.file_name()))?;
+            copy_tree(
+                fixture_root,
+                &entry.path(),
+                &destination.join(entry.file_name()),
+                materialize_aliases,
+            )?;
         }
         return Ok(());
     }
@@ -378,49 +440,5 @@ pub fn copy_tree(source: &Path, destination: &Path) -> std::io::Result<()> {
         fs::create_dir_all(parent)?;
     }
     fs::copy(source, destination)?;
-    Ok(())
-}
-
-#[cfg(unix)]
-fn copy_symlink(source: &Path, destination: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::symlink;
-
-    let target = fs::read_link(source)?;
-    if let Some(parent) = destination.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    symlink(target, destination)
-}
-
-#[cfg(not(unix))]
-fn copy_symlink(source: &Path, destination: &Path) -> std::io::Result<()> {
-    // Windows test runs may lack symlink privileges. Copy the target instead;
-    // the fixture has no symlink cycles.
-    let metadata = fs::metadata(source)?;
-    if metadata.is_dir() {
-        copy_tree_follow(source, destination)
-    } else {
-        if let Some(parent) = destination.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::copy(source, destination)?;
-        Ok(())
-    }
-}
-
-#[cfg(not(unix))]
-fn copy_tree_follow(source: &Path, destination: &Path) -> std::io::Result<()> {
-    fs::create_dir_all(destination)?;
-    let mut entries: Vec<fs::DirEntry> = fs::read_dir(source)?.flatten().collect();
-    entries.sort_by_key(|entry| entry.file_name());
-    for entry in entries {
-        let path = entry.path();
-        let target = destination.join(entry.file_name());
-        if fs::symlink_metadata(&path)?.file_type().is_symlink() {
-            copy_symlink(&path, &target)?;
-        } else {
-            copy_tree(&path, &target)?;
-        }
-    }
     Ok(())
 }

@@ -35,6 +35,29 @@ fn startup_recommendation(item: &ProblemItem) -> &str {
 }
 
 #[test]
+fn materialized_fixture_uses_json_not_git_symlink_placeholder() {
+    let source = tempfile::tempdir().unwrap();
+    let destination = tempfile::tempdir().unwrap();
+    let parent = source.path().join("windows-root");
+    fs::create_dir_all(&parent).unwrap();
+    let data = br#"{"items":[]}"#;
+    fs::write(source.path().join("startup.json"), data).unwrap();
+    fs::write(parent.join("startup.json"), "../startup.json").unwrap();
+
+    common::copy_fixture_tree(source.path(), destination.path(), true).unwrap();
+
+    assert_eq!(
+        fs::read(destination.path().join("windows-root/startup.json")).unwrap(),
+        data
+    );
+    assert_eq!(
+        fs::read(parent.join("startup.json")).unwrap(),
+        b"../startup.json",
+        "copy must not modify the original fixture checkout"
+    );
+}
+
+#[test]
 fn registry_scan_fix_is_selected_backed_up_and_view_isolated() {
     let fixture = common::Fixture::new();
     let registry_source = common::fixtures_dir().join("registry.json");

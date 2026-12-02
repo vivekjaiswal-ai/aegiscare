@@ -188,8 +188,14 @@ fn ipc_frames_round_trip_over_a_unix_socket() {
     use std::io::Write;
     use std::os::unix::net::UnixStream;
 
-    let temp = tempfile::tempdir().unwrap();
-    let socket = temp.path().join("asc-rs-ipc.sock");
+    // Fixture tests in this binary can temporarily point TMPDIR at a deep
+    // directory. Unix-domain socket paths have a small OS-specific limit.
+    // Keep this socket in a short, private directory independent of TMPDIR.
+    let temp = tempfile::Builder::new()
+        .prefix("aegis-ipc-")
+        .tempdir_in("/tmp")
+        .unwrap();
+    let socket = temp.path().join("service.sock");
     let stop = StopHandle::new();
     let handler = ServiceIpcHandler::new(stop.clone());
     let server = IpcServer::with_handler(handler.clone());

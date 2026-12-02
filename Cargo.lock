@@ -174,7 +174,7 @@ checksum = "175571dd1d178ced59193a6fc02dde1b972eb0bc56c892cde9beeceac5bf0f6b"
 
 [[package]]
 name = "asc-app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-clean",
  "asc-core",
@@ -197,7 +197,7 @@ dependencies = [
 
 [[package]]
 name = "asc-clean"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -212,7 +212,7 @@ dependencies = [
 
 [[package]]
 name = "asc-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "asc-app",
@@ -238,7 +238,7 @@ dependencies = [
 
 [[package]]
 name = "asc-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "encoding_rs",
@@ -252,7 +252,7 @@ dependencies = [
 
 [[package]]
 name = "asc-db"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "asc-e2e"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-app",
  "asc-clean",
@@ -289,7 +289,7 @@ dependencies = [
 
 [[package]]
 name = "asc-gui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-app",
  "asc-clean",
@@ -314,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "asc-monitor"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "asc-optimize"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -340,7 +340,7 @@ dependencies = [
 
 [[package]]
 name = "asc-privacy"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -353,7 +353,7 @@ dependencies = [
 
 [[package]]
 name = "asc-process"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -367,7 +367,7 @@ dependencies = [
 
 [[package]]
 name = "asc-registry"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -379,7 +379,7 @@ dependencies = [
 
 [[package]]
 name = "asc-scan"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -392,7 +392,7 @@ dependencies = [
 
 [[package]]
 name = "asc-service"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-app",
  "asc-clean",
@@ -412,7 +412,7 @@ dependencies = [
 
 [[package]]
 name = "asc-startup"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -426,7 +426,7 @@ dependencies = [
 
 [[package]]
 name = "asc-surfing"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -439,7 +439,7 @@ dependencies = [
 
 [[package]]
 name = "asc-tray"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "serde",
@@ -451,7 +451,7 @@ dependencies = [
 
 [[package]]
 name = "asc-updater"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -464,7 +464,7 @@ dependencies = [
 
 [[package]]
 name = "asc-vault"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "asc-core",
  "chrono",
@@ -4724,7 +4724,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "asc-core",

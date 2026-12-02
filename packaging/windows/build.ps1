@@ -670,12 +670,18 @@ function Invoke-WixBuild([string]$IconPath) {
 
 function Write-Checksums {
     $lines = New-Object System.Collections.Generic.List[string]
+    # Match directory boundaries so the versioned .zip/.exe/.msi are hashed
+    # even though their names start with the staged package directory's name.
+    $separator = [IO.Path]::DirectorySeparatorChar
+    $payloadPrefix = $script:Payload + $separator
+    $wixPrefix = (Join-Path $script:Dist 'wix') + $separator
+    $packagePrefix = $script:PackageDir + $separator
     $files = Get-ChildItem -LiteralPath $script:Dist -Recurse -File -Force |
         Where-Object {
             $_.Name -ne 'SHA256SUMS' -and
-            -not $_.FullName.StartsWith($script:Payload, [StringComparison]::OrdinalIgnoreCase) -and
-            -not $_.FullName.StartsWith((Join-Path $script:Dist 'wix'), [StringComparison]::OrdinalIgnoreCase) -and
-            -not $_.FullName.StartsWith((Join-Path $script:Dist "aegis-care-$script:Version"), [StringComparison]::OrdinalIgnoreCase)
+            -not $_.FullName.StartsWith($payloadPrefix, [StringComparison]::OrdinalIgnoreCase) -and
+            -not $_.FullName.StartsWith($wixPrefix, [StringComparison]::OrdinalIgnoreCase) -and
+            -not $_.FullName.StartsWith($packagePrefix, [StringComparison]::OrdinalIgnoreCase)
         } |
         Sort-Object FullName
     foreach ($file in $files) {
